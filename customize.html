@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Custom printing builder | MKS Fashion</title>
+  <meta name="description" content="Design your custom T-shirt, hoodie, polo, DTF transfer, banner or award shield. Upload artwork, choose print locations and see an indicative price instantly.">
+  <meta name="theme-color" content="#023341">
+  <link rel="icon" type="image/png" href="assets/img/brand/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/img/brand/mks-mark-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-page="customize">
+  <div id="site-header"></div>
+  <main id="main">
+    <section class="page-hero">
+      <div class="container page-hero__inner" style="padding-bottom:28px">
+        <nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="index.html">Home</a></li><li aria-current="page">Custom printing builder</li></ol></nav>
+        <h1>Design your print</h1>
+        <p>Choose a product, add your artwork and see an indicative price as you go. The MKS team checks every file and sends a proof before printing.</p>
+      </div>
+    </section>
+    <div class="container">
+      <div id="path-switch"></div>
+      <div id="builder-banner"></div>
+      <div class="builder" id="builder">
+        <div class="builder__stage">
+          <div class="stage" id="stage" aria-live="polite">
+            <div class="loading-block"><span class="spinner"></span>Loading builder…</div>
+          </div>
+          <div class="summary" id="summary-desktop"></div>
+        </div>
+        <form id="builder-form" novalidate aria-label="Customise your product"></form>
+      </div>
+    </div>
+    <div class="mobile-bar" id="mobile-bar" hidden>
+      <div><small>Indicative total</small><strong id="mb-total">—</strong></div>
+      <div class="row" style="gap:8px"><a class="btn btn--outline-light btn--sm" href="#summary-desktop">Summary</a><button type="button" class="btn btn--primary btn--sm" data-action="cart">Add to cart</button></div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/data/catalog.js"></script>
+  <script src="assets/js/data/pricing.js"></script>
+  <script src="assets/js/data/statuses.js"></script>
+  <script src="assets/js/core/format.js"></script>
+  <script src="assets/js/core/pricing-engine.js"></script>
+  <script src="assets/js/core/print-pricing.js"></script>
+  <script src="assets/js/core/validation.js"></script>
+  <script src="assets/js/data/sample-records.js"></script>
+  <script src="assets/js/services/store.js"></script>
+  <script src="assets/js/services/api.js"></script>
+  <script src="assets/js/ui/icons.js"></script>
+  <script src="assets/js/ui/mockups.js"></script>
+  <script src="assets/js/ui/components.js"></script>
+  <script src="assets/js/ui/layout.js"></script>
+  <script src="assets/js/ui/print-builder.js"></script>
+  <script src="assets/js/pages/customize.js"></script>
+</body>
+</html>

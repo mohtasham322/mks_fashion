@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bulk order &amp; quote request | MKS Fashion</title>
+  <meta name="description" content="Request a quote for bulk custom T-shirts, hoodies, polos, DTF transfers, banners and award shields.">
+  <meta name="theme-color" content="#023341">
+  <link rel="icon" type="image/png" href="assets/img/brand/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/img/brand/mks-mark-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-page="bulk">
+  <div id="site-header"></div>
+  <main id="main">
+    <section class="page-hero">
+      <div class="container page-hero__inner">
+        <nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="index.html">Home</a></li><li aria-current="page">Bulk order / quote</li></ol></nav>
+        <h1>Bulk order &amp; quote request</h1>
+        <p>Tell us what you need — products, quantities, sizes and artwork. The MKS team reviews every request and replies with a quote.</p>
+      </div>
+    </section>
+    <div class="container">
+      <div id="quote-root" class="cart-layout">
+        <form id="quote-form" novalidate aria-label="Quote request">
+          <div id="prefill-note"></div>
+
+          <section class="builder-step" aria-labelledby="q-items-title">
+            <div class="builder-step__head"><span class="builder-step__num" aria-hidden="true">1</span><div><h2 id="q-items-title">Products &amp; quantities</h2><p>Add one line per product. Mix sizes within a line.</p></div></div>
+            <div id="q-items"></div>
+            <button type="button" class="btn btn--outline btn--sm mt-2" id="add-item"><svg class="icon icon--sm" aria-hidden="true"><use href="#i-plus"></use></svg>Add another product</button>
+          </section>
+
+          <section class="builder-step" aria-labelledby="q-art-title">
+            <div class="builder-step__head"><span class="builder-step__num" aria-hidden="true">2</span><div><h2 id="q-art-title">Artwork</h2><p>Logos, designs or reference images. Optional — you can send files later.</p></div></div>
+            <div class="dropzone"><div class="dropzone__icon"><svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg></div>
+              <label for="q-files"><strong>Choose files</strong> or drag them here</label>
+              <p class="help mb-0">PNG, JPG, SVG, WEBP, PDF, AI or PSD · up to 25 MB each · max 8 files</p>
+              <input id="q-files" type="file" multiple accept=".png,.jpg,.jpeg,.svg,.webp,.pdf,.ai,.psd,image/*,application/pdf">
+            </div>
+            <div class="file-list" id="q-file-list" aria-live="polite"></div>
+            <div id="q-file-errors"></div>
+          </section>
+
+          <section class="builder-step" aria-labelledby="q-when-title">
+            <div class="builder-step__head"><span class="builder-step__num" aria-hidden="true">3</span><div><h2 id="q-when-title">Deadline &amp; instructions</h2></div></div>
+            <div class="field-row">
+              <div class="field"><label class="label" for="q-deadline">Needed by <span class="req">*</span></label><input class="input" type="date" id="q-deadline" name="deadline"><p class="help">A requested date — the team will confirm what’s possible.</p></div>
+              <div class="field" style="justify-content:center"><label class="check mt-2"><input type="checkbox" name="flexible"><span>My date is flexible</span></label></div>
+            </div>
+            <div class="field"><label class="label" for="q-instructions">Special instructions <span class="opt">optional</span></label><textarea class="textarea" id="q-instructions" name="instructions" maxlength="1500" placeholder="E.g. names and numbers, colour matching, packaging, delivery to multiple addresses…"></textarea></div>
+          </section>
+
+          <section class="builder-step" aria-labelledby="q-contact-title">
+            <div class="builder-step__head"><span class="builder-step__num" aria-hidden="true">4</span><div><h2 id="q-contact-title">Your contact details</h2><p>We’ll use these to send your quote.</p></div></div>
+            <div class="field-row">
+              <div class="field"><label class="label" for="q-name">Full name <span class="req">*</span></label><input class="input" id="q-name" name="name" autocomplete="name"></div>
+              <div class="field"><label class="label" for="q-company">Company / team <span class="opt">optional</span></label><input class="input" id="q-company" name="company" autocomplete="organization"></div>
+            </div>
+            <div class="field-row">
+              <div class="field"><label class="label" for="q-email">Email <span class="req">*</span></label><input class="input" id="q-email" name="email" type="email" autocomplete="email" inputmode="email"></div>
+              <div class="field"><label class="label" for="q-phone">Phone / WhatsApp <span class="req">*</span></label><input class="input" id="q-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel"></div>
+            </div>
+            <div class="field-row">
+              <div class="field"><label class="label" for="q-city">City <span class="req">*</span></label><input class="input" id="q-city" name="city" autocomplete="address-level2"></div>
+              <fieldset class="field"><legend class="label">Preferred contact</legend><div class="row mt-1">
+                <label class="check"><input type="radio" name="preferred" value="whatsapp" checked><span>WhatsApp</span></label>
+                <label class="check"><input type="radio" name="preferred" value="phone"><span>Phone</span></label>
+                <label class="check"><input type="radio" name="preferred" value="email"><span>Email</span></label></div></fieldset>
+            </div>
+            <div class="field"><label class="check"><input type="checkbox" name="consent"><span>I agree that MKS Fashion may contact me about this request. <span class="req">*</span></span></label></div>
+          </section>
+        </form>
+
+        <aside aria-label="Quote summary">
+          <div class="summary" id="q-summary"></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/data/catalog.js"></script>
+  <script src="assets/js/data/pricing.js"></script>
+  <script src="assets/js/data/statuses.js"></script>
+  <script src="assets/js/core/format.js"></script>
+  <script src="assets/js/core/pricing-engine.js"></script>
+  <script src="assets/js/core/print-pricing.js"></script>
+  <script src="assets/js/core/validation.js"></script>
+  <script src="assets/js/data/sample-records.js"></script>
+  <script src="assets/js/services/store.js"></script>
+  <script src="assets/js/services/api.js"></script>
+  <script src="assets/js/ui/icons.js"></script>
+  <script src="assets/js/ui/mockups.js"></script>
+  <script src="assets/js/ui/components.js"></script>
+  <script src="assets/js/ui/layout.js"></script>
+  <script src="assets/js/pages/bulk-order.js"></script>
+</body>
+</html>

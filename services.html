@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Services — T-shirt, DTF, banner &amp; shield printing | MKS Fashion</title>
+  <meta name="description" content="Custom T-shirt printing, DTF transfers, banners and flex printing, and award shields from MKS Fashion.">
+  <meta name="theme-color" content="#023341">
+  <link rel="icon" type="image/png" href="assets/img/brand/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/img/brand/mks-mark-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-page="services">
+  <div id="site-header"></div>
+  <main id="main">
+    <section class="page-hero">
+      <div class="container page-hero__inner">
+        <nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="index.html">Home</a></li><li aria-current="page">Services</li></ol></nav>
+        <h1>Printing services</h1>
+        <p>From a single custom tee to bulk team kits, transfers, banners and awards — here’s what the MKS studio can print for you.</p>
+      </div>
+    </section>
+
+    <div id="services-list"></div>
+
+    <section class="section section--teal" aria-labelledby="methods-title">
+      <div class="container">
+        <div class="section-head"><div><p class="eyebrow">Printing methods</p><h2 id="methods-title">Which method is right for you?</h2></div><p>Not sure? Choose “please advise” on a quote request and the team will recommend one.</p></div>
+        <div class="grid-3" id="methods"></div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="process-title">
+      <div class="container container--narrow">
+        <div class="section-head"><div><p class="eyebrow">Process</p><h2 id="process-title">What to expect</h2></div></div>
+        <ol class="timeline">
+          <li class="is-done"><strong>Configure or request a quote</strong><span class="muted">Use the builder for an instant indicative price, or send a bulk request.</span></li>
+          <li class="is-done"><strong>Artwork review</strong><span class="muted">The team checks resolution, colours and placement.</span></li>
+          <li class="is-done"><strong>Proof approval</strong><span class="muted">You approve a proof in your account — or ask for changes.</span></li>
+          <li class="is-done"><strong>Production</strong><span class="muted">Printed and quality-checked in the studio.</span></li>
+          <li class="is-current"><strong>Delivery or pickup</strong><span class="muted">Timeframes are confirmed by the team for each order.</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="cta-band" aria-labelledby="cta-title">
+      <div class="container cta-band__inner">
+        <div><h2 id="cta-title">Have a bigger project?</h2><p>Teams, schools, events and businesses — tell us what you need.</p></div>
+        <div class="row"><a class="btn btn--dark btn--lg" href="bulk-order.html">Request a bulk quote</a><a class="btn btn--outline btn--lg" href="contact.html">Ask a question</a></div>
+      </div>
+    </section>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/data/catalog.js"></script>
+  <script src="assets/js/data/pricing.js"></script>
+  <script src="assets/js/data/statuses.js"></script>
+  <script src="assets/js/core/format.js"></script>
+  <script src="assets/js/core/pricing-engine.js"></script>
+  <script src="assets/js/core/print-pricing.js"></script>
+  <script src="assets/js/core/validation.js"></script>
+  <script src="assets/js/data/sample-records.js"></script>
+  <script src="assets/js/services/store.js"></script>
+  <script src="assets/js/services/api.js"></script>
+  <script src="assets/js/ui/icons.js"></script>
+  <script src="assets/js/ui/mockups.js"></script>
+  <script src="assets/js/ui/components.js"></script>
+  <script src="assets/js/ui/layout.js"></script>
+  <script>
+  MKS.page(function () {
+    var ui = MKS.ui, esc = MKS.esc, U = MKS.url;
+    var details = {
+      'custom-t-shirts': ['Front, back, chest and sleeve prints', 'Mix sizes in one order', 'DTF for any quantity; screen printing for larger runs', 'Kids, oversized and classic fits'],
+      'dtf-printing': ['Transfers by size (logo to A3)', 'Gang sheets by length', 'Vibrant colour and fine detail', 'Pressing guide included'],
+      'hoodies-sweatshirts': ['Pullover hoodies and crewnecks', 'Chest, back and sleeve prints', 'Great for teams and merch drops'],
+      'polos-uniforms': ['Chest logos for staff uniforms', 'Optional back and sleeve print', 'Easy reorders for new staff'],
+      'ready-designs': ['MKS studio designs', 'Order by colour and size', 'No artwork needed'],
+      'banners-flex': ['Any size in feet', 'Standard, heavy flex and vinyl', 'Eyelets or pole pockets', 'Roll-up standees'],
+      'award-shields': ['Acrylic and wooden shields', 'Logo + personalised text', 'Single awards or full event sets']
+    };
+    var cats = MKS.api.catalog.categoriesSync().filter(function (c) { return c.status === 'active'; });
+    ui.qs('#services-list').innerHTML = cats.map(function (c, i) {
+      return '<section class="section ' + (i % 2 ? 'section--cream' : '') + '" aria-labelledby="svc-' + c.slug + '"><div class="container split">' +
+        '<div' + (i % 2 ? ' style="order:2"' : '') + '><p class="eyebrow">' + (c.purchaseType === 'custom' ? 'Custom print' : 'Ready to buy') + '</p><h2 id="svc-' + c.slug + '">' + esc(c.name) + '</h2><p class="muted">' + esc(c.intro) + '</p>' +
+        '<ul class="info-list mb-3">' + (details[c.slug] || []).map(function (d) { return '<li>' + ui.icon('check') + '<span>' + esc(d) + '</span></li>'; }).join('') + '</ul>' +
+        '<div class="row"><a class="btn btn--dark" href="' + U('category.html?slug=' + c.slug) + '">View products</a>' + (c.purchaseType === 'custom' ? '<a class="btn btn--outline" href="' + U('bulk-order.html') + '">Request a quote</a>' : '') + '</div></div>' +
+        '<div class="card" style="aspect-ratio:1.3;display:grid;place-items:center;background:linear-gradient(160deg,var(--cream-100),#f3e4cf)"><div style="width:62%">' + MKS.mockup.render({ kind: c.mockup.kind, color: c.mockup.color, graphic: c.mockup.graphic, label: c.name }) + '</div></div>' +
+        '</div></section>';
+    }).join('');
+    var rules = MKS.api.pricing.rulesSync();
+    ui.qs('#methods').innerHTML = ['dtf', 'screen', 'uv', 'large-format'].map(function (k) {
+      var m = rules.printMethods[k];
+      return '<div class="step"><h3>' + esc(m.label) + '</h3><p>' + esc(m.description) + '</p><p class="mt-1 small" style="color:var(--cream)">' + (m.minQty > 1 ? 'Minimum ' + m.minQty + ' pieces' : 'From 1 piece') + (m.setupFeePerArea ? ' · setup fee per location' : '') + '</p></div>';
+    }).join('');
+  });
+  </script>
+</body>
+</html>

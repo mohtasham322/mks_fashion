@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin sign in (prototype) | MKS Fashion</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#023341">
+  <link rel="icon" type="image/png" href="../assets/img/brand/favicon-64.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="../assets/css/app.css">
+  <link rel="stylesheet" href="../assets/css/admin.css">
+</head>
+<body class="admin">
+  <main class="login-wrap" id="main">
+    <div class="login-card">
+      <img src="../assets/img/brand/mks-logo-light.png" alt="MKS Fashion" width="253" height="240">
+      <h1 class="text-center" style="font-size:1.5rem">Admin sign in</h1>
+      <div class="proto-note mb-3"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg><span><strong>Visual prototype — not secure.</strong> Any email and password opens the demo admin. Real authentication, roles and 2-step verification will be built in Laravel.</span></div>
+      <form id="login-form" novalidate>
+        <div class="field"><label class="label" for="lg-email">Email</label><input class="input" id="lg-email" name="email" type="email" autocomplete="username" value="owner@example.com"></div>
+        <div class="field"><label class="label" for="lg-pass">Password</label><input class="input" id="lg-pass" name="password" type="password" autocomplete="current-password" value="demo"></div>
+        <label class="check mt-2"><input type="checkbox" name="remember"><span>Keep me signed in on this device</span></label>
+        <button class="btn btn--dark btn--block btn--lg mt-3" type="submit">Sign in to demo admin</button>
+      </form>
+      <p class="small text-center mt-3 mb-0"><a href="../index.html">← Back to storefront</a></p>
+    </div>
+  </main>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/data/catalog.js"></script>
+  <script src="../assets/js/data/pricing.js"></script>
+  <script src="../assets/js/data/statuses.js"></script>
+  <script src="../assets/js/core/format.js"></script>
+  <script src="../assets/js/core/pricing-engine.js"></script>
+  <script src="../assets/js/core/print-pricing.js"></script>
+  <script src="../assets/js/core/validation.js"></script>
+  <script src="../assets/js/data/sample-records.js"></script>
+  <script src="../assets/js/services/store.js"></script>
+  <script src="../assets/js/services/api.js"></script>
+  <script src="../assets/js/ui/icons.js"></script>
+  <script src="../assets/js/ui/mockups.js"></script>
+  <script src="../assets/js/ui/components.js"></script>
+  <script>
+  (function () {
+    var ui = MKS.ui;
+    ui.injectIcons();
+    ui.qs('#login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = ui.formValues(e.target);
+      var r = MKS.validate.run(v, { email: { label: 'Email', rules: [['required'], ['email']] }, password: { label: 'Password', rules: [['required']] } });
+      if (!r.valid) { ui.showErrors(e.target, r.errors); return; }
+      var btn = e.target.querySelector('[type=submit]');
+      ui.busy(btn, true, 'Signing in…');
+      MKS.api.admin.signIn(v.email, v.password).then(function () {
+        var next = ui.param('next');
+        location.href = MKS.url('admin/' + (next && /^[a-z-]+\.html/.test(next) ? next : 'index.html'));
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

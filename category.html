@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Category | MKS Fashion</title>
+  <meta name="description" content="Browse MKS Fashion products by category.">
+  <meta name="theme-color" content="#023341">
+  <link rel="icon" type="image/png" href="assets/img/brand/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/img/brand/mks-mark-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-page="shop">
+  <div id="site-header"></div>
+  <main id="main">
+    <section class="page-hero" id="cat-hero">
+      <div class="container page-hero__inner cat-hero">
+        <div>
+          <nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="index.html">Home</a></li><li><a href="shop.html">Shop</a></li><li aria-current="page" data-cat-name>Category</li></ol></nav>
+          <h1 data-cat-name>Loading…</h1>
+          <p data-cat-intro></p>
+          <div class="row mt-3" data-cat-ctas></div>
+        </div>
+        <div class="cat-hero__art" data-cat-art aria-hidden="true"></div>
+      </div>
+    </section>
+    <div class="container" id="catalog-root"></div>
+    <section class="section section--cream" aria-labelledby="related-title">
+      <div class="container">
+        <div class="section-head"><div><p class="eyebrow">Keep exploring</p><h2 id="related-title">Related categories</h2></div></div>
+        <div class="grid-3" id="related-cats"></div>
+      </div>
+    </section>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/data/catalog.js"></script>
+  <script src="assets/js/data/pricing.js"></script>
+  <script src="assets/js/data/statuses.js"></script>
+  <script src="assets/js/core/format.js"></script>
+  <script src="assets/js/core/pricing-engine.js"></script>
+  <script src="assets/js/core/print-pricing.js"></script>
+  <script src="assets/js/core/validation.js"></script>
+  <script src="assets/js/data/sample-records.js"></script>
+  <script src="assets/js/services/store.js"></script>
+  <script src="assets/js/services/api.js"></script>
+  <script src="assets/js/ui/icons.js"></script>
+  <script src="assets/js/ui/mockups.js"></script>
+  <script src="assets/js/ui/components.js"></script>
+  <script src="assets/js/ui/layout.js"></script>
+  <script src="assets/js/ui/catalog-view.js"></script>
+  <script src="assets/js/pages/category.js"></script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact MKS Fashion</title>
+  <meta name="description" content="Get in touch with MKS Fashion about custom printing, bulk orders or an existing order.">
+  <meta name="theme-color" content="#023341">
+  <link rel="icon" type="image/png" href="assets/img/brand/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/img/brand/mks-mark-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body data-page="contact">
+  <div id="site-header"></div>
+  <main id="main">
+    <section class="page-hero">
+      <div class="container page-hero__inner">
+        <nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="index.html">Home</a></li><li aria-current="page">Contact</li></ol></nav>
+        <h1>Contact us</h1>
+        <p>Questions about printing, artwork or an order? Send a message and the team will get back to you.</p>
+      </div>
+    </section>
+    <section class="section">
+      <div class="container cart-layout" style="padding:0">
+        <div class="card card--pad-lg" id="contact-card">
+          <h2>Send a message</h2>
+          <form id="contact-form" novalidate>
+            <div class="field-row">
+              <div class="field"><label class="label" for="ct-name">Name <span class="req">*</span></label><input class="input" id="ct-name" name="name" autocomplete="name"></div>
+              <div class="field"><label class="label" for="ct-email">Email <span class="req">*</span></label><input class="input" id="ct-email" name="email" type="email" autocomplete="email" inputmode="email"></div>
+            </div>
+            <div class="field-row">
+              <div class="field"><label class="label" for="ct-phone">Phone / WhatsApp <span class="opt">optional</span></label><input class="input" id="ct-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel"></div>
+              <div class="field"><label class="label" for="ct-topic">Topic <span class="req">*</span></label><select class="select" id="ct-topic" name="topic"><option value="">Choose a topic…</option><option>Custom printing question</option><option>Bulk / business order</option><option>Existing order</option><option>Artwork help</option><option>Something else</option></select></div>
+            </div>
+            <div class="field"><label class="label" for="ct-order">Order or quote number <span class="opt">optional</span></label><input class="input" id="ct-order" name="order" placeholder="e.g. MKS-1048"></div>
+            <div class="field"><label class="label" for="ct-msg">Message <span class="req">*</span></label><textarea class="textarea" id="ct-msg" name="message" maxlength="2000"></textarea><p class="help">At least 10 characters.</p></div>
+            <button class="btn btn--primary mt-3" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-message"></use></svg>Send message <span class="demo-tag">Demo</span></button>
+            <p class="help mt-2">Prototype: your message is saved in this browser only — no email is sent.</p>
+          </form>
+        </div>
+        <aside aria-label="Contact details">
+          <div class="stack">
+            <div class="contact-card"><span class="icon-ring"><svg class="icon" aria-hidden="true"><use href="#i-phone"></use></svg></span><div><strong>Phone / WhatsApp</strong><br><span class="ph" data-contact="phone">To be added by the MKS team</span></div></div>
+            <div class="contact-card"><span class="icon-ring"><svg class="icon" aria-hidden="true"><use href="#i-mail"></use></svg></span><div><strong>Email</strong><br><span class="ph" data-contact="email">To be added by the MKS team</span></div></div>
+            <div class="contact-card"><span class="icon-ring"><svg class="icon" aria-hidden="true"><use href="#i-pin"></use></svg></span><div><strong>Studio</strong><br><span class="ph" data-contact="address">Address to be added by the MKS team</span></div></div>
+            <div class="contact-card"><span class="icon-ring"><svg class="icon" aria-hidden="true"><use href="#i-clock"></use></svg></span><div><strong>Hours</strong><br><span class="ph" data-contact="hours">Opening hours to be added</span></div></div>
+            <div class="map-ph"><div><svg class="icon icon--lg" aria-hidden="true" style="margin:0 auto 8px"><use href="#i-pin"></use></svg><strong>Map placeholder</strong><br><span class="small">Embed a map here once the studio address is confirmed.</span></div></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/data/catalog.js"></script>
+  <script src="assets/js/data/pricing.js"></script>
+  <script src="assets/js/data/statuses.js"></script>
+  <script src="assets/js/core/format.js"></script>
+  <script src="assets/js/core/pricing-engine.js"></script>
+  <script src="assets/js/core/print-pricing.js"></script>
+  <script src="assets/js/core/validation.js"></script>
+  <script src="assets/js/data/sample-records.js"></script>
+  <script src="assets/js/services/store.js"></script>
+  <script src="assets/js/services/api.js"></script>
+  <script src="assets/js/ui/icons.js"></script>
+  <script src="assets/js/ui/mockups.js"></script>
+  <script src="assets/js/ui/components.js"></script>
+  <script src="assets/js/ui/layout.js"></script>
+  <script>
+  MKS.page(function () {
+    var ui = MKS.ui, esc = MKS.esc;
+    var s = MKS.api.settings.getSync();
+    ['phone', 'email', 'address', 'hours'].forEach(function (k) {
+      var v = s.contact && s.contact[k];
+      if (v) { var el = ui.qs('[data-contact="' + k + '"]'); el.textContent = v; el.classList.remove('ph'); }
+    });
+    var c = MKS.api.customers.currentSync();
+    if (c) { ui.qs('#ct-name').value = c.name; ui.qs('#ct-email').value = c.email; ui.qs('#ct-phone').value = c.phone; }
+    if (ui.param('order')) { ui.qs('#ct-order').value = ui.param('order'); ui.qs('#ct-topic').value = 'Existing order'; }
+    ui.qs('#contact-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = ui.formValues(e.target);
+      var r = MKS.validate.run(v, {
+        name: { label: 'Name', rules: [['required'], ['minLength', 2]] },
+        email: { label: 'Email', rules: [['required'], ['email']] },
+        phone: { label: 'Phone', rules: [['phone']] },
+        topic: { label: 'Topic', rules: [['required']] },
+        message: { label: 'Message', rules: [['required'], ['minLength', 10]] }
+      });
+      if (!r.valid) { ui.showErrors(e.target, r.errors); return; }
+      var btn = e.target.querySelector('[type=submit]');
+      ui.busy(btn, true, 'Sending…');
+      MKS.api.messages.create(v).then(function () {
+        ui.qs('#contact-card').innerHTML = '<div class="confirm-hero" tabindex="-1" id="sent"><div class="confirm-hero__icon">' + ui.icon('check') + '</div><h2>Message received</h2><p class="muted">Thanks, ' + esc(v.name.split(' ')[0]) + '. In the live site, the team would reply by email' + (v.phone ? ' or WhatsApp' : '') + '.</p><div class="alert alert--info" style="text-align:left">' + ui.icon('info') + '<span>Prototype: no email was sent. Your message is stored in this browser only.</span></div><p class="mt-3"><a class="btn btn--outline" href="' + MKS.url('faq.html') + '">Browse the FAQ</a></p></div>';
+        ui.qs('#sent').focus();
+      });
+    });
+  });
+  </script>
+</body>
+</html>
