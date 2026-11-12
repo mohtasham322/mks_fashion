@@ -1,127 +1,58 @@
-# MKS Fashion — frontend prototype
+<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
-Clickable, responsive frontend prototype for **mksfashion.com**: custom T-shirt & DTF printing, print-only
-orders (DTF transfers / print stickers by the piece, printing by the linear metre), banners and award shields —
-plus a separate **admin panel** prototype.
+<p align="center">
+<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
+<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
+</p>
 
-> **Prototype only.** No backend, database, real authentication, payments, emails or file uploads.
-> All prices, roll widths, limits and operational details are **placeholders** the MKS team can edit in the admin.
-> Demo data lives in the browser's `localStorage` and can be reset at any time.
+## About Laravel
 
----
+Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
 
-## 1. Open / run it
+- [Simple, fast routing engine](https://laravel.com/docs/routing).
+- [Powerful dependency injection container](https://laravel.com/docs/container).
+- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
+- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
+- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
+- [Robust background job processing](https://laravel.com/docs/queues).
+- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
 
-No build step and no install. Any of these works:
+Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
-| Option | How |
-|---|---|
-| **Laragon** (recommended) | The folder is already in `C:\laragon\www\msk_fashion`. Start Laragon and open `http://msk_fashion.test/` (auto virtual host) or `http://localhost/msk_fashion/`. |
-| **Double-click** | Open `index.html` directly in Chrome / Edge / Firefox (`file://` works). |
-| **Any static server** | `python -m http.server 8080` in this folder → `http://localhost:8080/` |
+## Learning Laravel
 
-- **Admin:** `/admin/` → you'll see the prototype sign-in screen; any email + password opens it (not secure — by design).
-- **Customer account:** `/account.html` is signed in as the demo customer *Sana Malik*.
-- **Reset demo data:** footer → *Reset demo data*, or Admin → Settings → *Reset demo data*.
-- If something looks stale after an update, hard-refresh (**Ctrl+F5**).
+Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
 
-Fonts load from Google Fonts (system fonts are used offline). Everything else is local.
+In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
 
----
+You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
 
-## 2. What's included
+## Agentic Development
 
-### Customer website
-| Page | File |
-|---|---|
-| Home (hero slider, services, ordering paths incl. *prints only*, featured, how it works, quality, bulk, sample testimonials, FAQ) | `index.html` |
-| Shop / catalogue (search, sort, filters, chips, load more) | `shop.html` |
-| Category page | `category.html?slug=…` |
-| Product detail (gallery, variants, sizes, bulk table, specs) | `product.html?slug=…` |
-| **Custom-order builder — path chooser + 3 paths** | `customize.html` |
-| ↳ Printed garments & products | `customize.html?path=garment` |
-| ↳ Prints only — DTF transfers / print stickers by quantity | `customize.html?path=transfers` |
-| ↳ Printing by the linear metre (gang sheet or individual designs → layout review) | `customize.html?path=meter` |
-| Bulk order / quote request | `bulk-order.html` |
-| Cart (mixed carts, quote / layout-review group, coupons) | `cart.html` |
-| Checkout prototype (contact → shipping → delivery → review; payment UI is visual only) | `checkout.html` |
-| Customer account (orders, order detail, proofs, quotes, accept quote → cart, saved designs, profile) | `account.html` |
-| About, Services, FAQ, Contact, policy templates, 404 | `about.html`, `services.html`, `faq.html`, `contact.html`, `policy.html?doc=…`, `404.html` |
+Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
 
-### Admin panel (`/admin/`)
-Dashboard · Orders · Order detail · **Production jobs** · Quote requests · Quote detail (draft quote, layout review,
-send, approve/reject, convert) · Artwork & proofs · Customers · Products · Product editor · Categories · Inventory ·
-Pricing rules · **Print services** · Discounts · Homepage content · Settings & staff roles · Sign-in (visual only).
+```bash
+composer require laravel/boost --dev
 
-### Print-only ordering (no garment)
-- **By quantity (pieces):** upload artwork per design, design name + optional reference, print width × height
-  (unit shown — cm by default), quantity per design, material (DTF heat transfer, or self-adhesive UV DTF print
-  sticker *only because that material is configured as adhesive*), size-band unit price, per-design quantity
-  discount, subtotal; several designs per order, each becoming its own cart line.
-- **By linear metre:** material, roll width (configured in admin and shown in cm + inches), length in **linear
-  metres** with configurable minimum / increment / decimals, price per linear metre, length tiers, prepared gang
-  sheet *or* individual designs (size + copies), optional arrangement service with configurable charge.
-  The builder explains that a linear metre is 1 m of roll **length** at the chosen width — not a square metre.
-- We **never** infer fit or length from an uploaded image. Individual designs (and gang sheets that ask for
-  arrangement) are flagged **“Layout review required”** and go through a quote: staff confirm the length, send a
-  quote, the customer accepts it in their account and adds the *quoted job* to the cart to check out.
-- Previews are labelled **“Illustrative — not a production file”**.
-
-### Three independent statuses
-Every order has **production status** (order review → confirmed → in production → ready → dispatched → delivered),
-**payment status** and **artwork approval** (per file, summarised per item/order). None changes another.
-Print-only lines never reduce garment stock; production summaries keep **garments**, **transfer pieces** and
-**printing length** apart.
-
----
-
-## 3. Folder structure
-
-```
-msk_fashion/
-├── index.html … 404.html          Customer pages (one file per screen)
-├── admin/                         Admin pages (thin HTML shells + page scripts)
-├── assets/
-│   ├── css/app.css                Design tokens + all storefront components
-│   ├── css/admin.css              Admin layout/components (extends app.css)
-│   ├── img/brand/                 Official logo exports (light/dark), favicon
-│   ├── img/photos/                Studio photos cropped from MKS social posts
-│   └── js/
-│       ├── config.js              Namespace, root URL, data version
-│       ├── data/                  MOCK DATA — catalog.js, pricing.js, statuses.js, sample-records.js
-│       ├── core/                  BUSINESS RULES (no DOM) — pricing-engine.js, print-pricing.js, validation.js, format.js
-│       ├── services/              DATA ACCESS — store.js (localStorage), api.js (mock API = future Laravel endpoints)
-│       ├── ui/                    Reusable UI — icons, mockups, components, layout, catalog-view, print-builder
-│       ├── pages/                 One script per customer page
-│       └── admin/                 Admin layout + one script per admin page
-├── resources/brand-source/        Full-resolution original logo files (not loaded by pages)
-├── docs/DEMO-TESTS.md             Demo interactions to try
-└── docs/LARAVEL-MAPPING.md        Screens & data → Laravel routes, controllers, tables, APIs
+php artisan boost:install
 ```
 
-### Layering (Laravel-ready)
-1. **`data/`** — mock data only (replace with DB seeders).
-2. **`core/`** — pure pricing/validation rules. `pricing-engine.js` + `print-pricing.js` are written so Laravel can
-   port them 1:1 (`PricingService`, `PrintPricingService`) and **recalculate prices on the server**.
-3. **`services/api.js`** — the only data access used by pages. Each method is commented with the REST route it
-   stands in for (e.g. `POST /api/cart/items`). Swapping to Laravel = replace method bodies with `fetch()`.
-   The mock API already behaves "server-side": it re-prices cart lines from product + config, never trusts page prices.
-4. **`ui/` + `pages/` + `admin/`** — DOM only.
+Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
 
-### Tech choices
-Plain HTML, CSS and vanilla JavaScript (classic scripts on a `window.MKS` namespace, so it also runs from
-`file://`). **No Tailwind, jQuery or framework**: the component CSS maps directly onto Blade components, and
-there's nothing to build. Product images are SVG mockups drawn in code, so colours and uploaded artwork preview live.
+## Contributing
 
----
+Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
 
-## 4. Demo interactions
-See **[docs/DEMO-TESTS.md](docs/DEMO-TESTS.md)** — includes the five print-only journeys.
+## Code of Conduct
 
-## 5. Next phase (Laravel)
-See **[docs/LARAVEL-MAPPING.md](docs/LARAVEL-MAPPING.md)**.
+In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
 
-## 6. Placeholders the MKS team must supply
-Real prices, size bands, roll widths, minimums and increments; materials offered; delivery fees and timeframes;
-payment methods; phone / WhatsApp / email / address / hours (Admin → Settings); policy texts; real testimonials;
-product photography.
+## Security Vulnerabilities
+
+If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+
+## License
+
+The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).

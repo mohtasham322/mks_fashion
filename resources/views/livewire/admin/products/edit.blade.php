@@ -1,0 +1,292 @@
+@php
+    use App\Enums\CatalogStatus;
+    use App\Enums\PricingModel;
+    use App\Livewire\Admin\Products\Edit;
+    use App\Support\Mockup;
+    $garment = $p['pricing_model'] === 'garment';
+    $custom = $p['purchase_type'] === 'custom';
+    $cur = setting('store.currencySymbol', 'Rs');
+    $tabKeys = array_keys(Edit::TABS);
+@endphp
+<div>
+    <form wire:submit="save" x-data x-on:submit="window.onbeforeunload = null" novalidate>
+        <div class="tabs" role="tablist" aria-label="Product sections"
+             x-data @keydown.arrow-right.prevent="$wire.setTab(@js($tabKeys)[(@js($tabKeys).indexOf($wire.tab) + 1) % {{ count($tabKeys) }}]).then(() => document.getElementById('tab-' + $wire.tab)?.focus())"
+             @keydown.arrow-left.prevent="$wire.setTab(@js($tabKeys)[(@js($tabKeys).indexOf($wire.tab) + {{ count($tabKeys) - 1 }}) % {{ count($tabKeys) }}]).then(() => document.getElementById('tab-' + $wire.tab)?.focus())">
+            @foreach (Edit::TABS as $k => $l)
+                <button type="button" class="tab" role="tab" id="tab-{{ $k }}" aria-controls="panel-{{ $k }}" aria-selected="{{ $tab === $k ? 'true' : 'false' }}" tabindex="{{ $tab === $k ? 0 : -1 }}" wire:click="setTab('{{ $k }}')">{{ $l }}</button>
+            @endforeach
+        </div>
+
+        <div class="detail">
+            <section class="panel" role="tabpanel" id="panel-{{ $tab }}" aria-labelledby="tab-{{ $tab }}">
+                <div class="panel__body">
+                    @if ($errors->any())
+                        <div class="alert alert--danger mb-2" role="alert" tabindex="-1" x-data x-init="$el.focus()">
+                            <x-icon name="alert" />
+                            <div><strong>Can’t save yet:</strong>
+                                <ul class="mb-0">@foreach (collect($errors->getMessages())->map(fn ($m, $k) => [$m[0], $k])->unique(0) as [$msg, $key])<li>{{ $msg }}</li>@endforeach</ul>
+                            </div>
+                        </div>
+                    @endif
+
+                    {{-- ================= General ================= --}}
+                    @if ($tab === 'general')
+                        <div class="field-row">
+                            <div class="field @error('p.name') is-invalid @enderror"><label class="label" for="pe-name">Product name <span class="req">*</span></label><input class="input" id="pe-name" wire:model.blur="p.name">@error('p.name')<p class="error-msg">{{ $message }}</p>@enderror</div>
+                            <div class="field @error('p.slug') is-invalid @enderror"><label class="label" for="pe-slug">URL slug</label><input class="input" id="pe-slug" wire:model.blur="p.slug" placeholder="auto from name"><p class="help">/p/{{ $p['slug'] ?: '…' }}</p>@error('p.slug')<p class="error-msg">{{ $message }}</p>@enderror</div>
+                        </div>
+                        <div class="field-row field-row--3">
+                            <div class="field"><label class="label" for="pe-cat">Category</label><select class="select" id="pe-cat" wire:model.live="p.category_id">@foreach ($categories as $c)<option value="{{ $c->id }}">{{ $c->name }}</option>@endforeach</select></div>
+                            <div class="field"><label class="label" for="pe-status">Status</label><select class="select" id="pe-status" wire:model.live="p.status">@foreach (CatalogStatus::cases() as $s)<option value="{{ $s->value }}">{{ $s->label() }}</option>@endforeach</select></div>
+                            <div class="field"><label class="label" for="pe-avail">Availability label</label><select class="select" id="pe-avail" wire:model="p.availability"><option value="">Automatic (from stock)</option><option value="made_to_order">Made to order</option><option value="quote_only">Quote only</option></select></div>
+                        </div>
+                        <fieldset class="mt-2"><legend class="label mb-1">Purchase path</legend>
+                            <div class="options">
+                                <label class="option"><input type="radio" name="ptype" value="standard" wire:model.live="p.purchase_type"><span class="option__box"><span class="option__check"></span><span><span class="option__title">Standard product</span><span class="option__meta">Pick variant and add to cart. No artwork.</span></span></span></label>
+                                <label class="option"><input type="radio" name="ptype" value="custom" wire:model.live="p.purchase_type"><span class="option__box"><span class="option__check"></span><span><span class="option__title">Custom-print product</span><span class="option__meta">Opens in the design builder; needs artwork approval.</span></span></span></label>
+                            </div>
+                        </fieldset>
+                        <div class="field"><label class="label" for="pe-summary">Short summary</label><input class="input" id="pe-summary" maxlength="160" wire:model.blur="p.summary"></div>
+                        <div class="field"><label class="label" for="pe-desc">Description</label><textarea class="textarea" id="pe-desc" wire:model.blur="p.description"></textarea></div>
+                        <div class="field-row field-row--3">
+                            <div class="field"><label class="label" for="pe-badges">Badges <span class="opt">comma separated</span></label><input class="input" id="pe-badges" wire:model.blur="p.badges"></div>
+                            <div class="field @error('p.limits.min') is-invalid @enderror"><label class="label" for="pe-min">Minimum order qty</label><input class="input" type="number" min="1" id="pe-min" wire:model.blur="p.limits.min">@error('p.limits.min')<p class="error-msg">{{ $message }}</p>@enderror</div>
+                            <div class="field @error('p.limits.bulkFrom') is-invalid @enderror"><label class="label" for="pe-bulk">Bulk pricing from</label><input class="input" type="number" min="1" id="pe-bulk" wire:model.blur="p.limits.bulkFrom">@error('p.limits.bulkFrom')<p class="error-msg">{{ $message }}</p>@enderror</div>
+                        </div>
+                        <label class="check mt-2"><input type="checkbox" wire:model="p.featured"><span>Featured product (eligible for homepage)</span></label>
+                    @endif
+
+                    {{-- ================= Variants ================= --}}
+                    @if ($tab === 'variants')
+                        <fieldset><legend class="label mb-1">Pricing model</legend>
+                            <div class="options">
+                                @foreach (PricingModel::cases() as $m)
+                                    <label class="option"><input type="radio" name="pmodel" value="{{ $m->value }}" wire:model.live="p.pricing_model"><span class="option__box"><span class="option__check"></span><span class="option__title">{{ $m->label() }}</span></span></label>
+                                @endforeach
+                            </div>
+                        </fieldset>
+                        <fieldset class="mt-3 @error('p.colors') is-invalid @enderror"><legend class="label mb-1">Colours</legend>
+                            <div class="swatches">
+                                @foreach ($palette as $c)
+                                    <label class="swatch" title="{{ $c->name }}"><input type="checkbox" value="{{ $c->code }}" wire:model.live="p.colors" aria-label="{{ $c->name }}"><span class="swatch__chip" style="background:{{ $c->hex }}"></span></label>
+                                @endforeach
+                            </div>
+                            <p class="help">{{ count($p['colors']) }} selected: {{ collect($p['colors'])->map(fn ($c) => Mockup::colorName($c))->implode(', ') ?: 'none' }}. The first colour is used for mockups.</p>
+                            @error('p.colors')<p class="error-msg">{{ $message }}</p>@enderror
+                        </fieldset>
+                        @if ($garment)
+                            <fieldset class="mt-3 @error('p.sizes') is-invalid @enderror"><legend class="label mb-1">Sizes</legend>
+                                <div class="chips">
+                                    @foreach ($sizeChoices as $s)
+                                        <label class="chip" wire:key="sz-{{ $s }}"><input type="checkbox" value="{{ $s }}" wire:model.live="p.sizes"><span class="chip__box">{{ $s }}</span></label>
+                                    @endforeach
+                                </div>
+                                <div class="input-group mt-2" style="max-width:320px"><label class="sr-only" for="new-size">Add a size</label><input class="input input--sm" id="new-size" wire:model="newSize" wire:keydown.enter.prevent="addSize" placeholder="Add size, e.g. 4XL"><button type="button" class="btn btn--outline btn--sm" wire:click="addSize">Add</button></div>
+                                <p class="help">Surcharges for larger sizes are set in <a href="{{ route('admin.pricing') }}">Pricing rules</a>.</p>
+                                @error('p.sizes')<p class="error-msg">{{ $message }}</p>@enderror
+                            </fieldset>
+                        @endif
+                        <h3 class="h4 mt-3">Options</h3>
+                        <p class="help">Option values can add to the base price (e.g. heavyweight fabric). For option-based products, stock is tracked against the first option.</p>
+                        @foreach ($p['options'] as $oi => $o)
+                            <div class="card card--flat mt-2" wire:key="opt-{{ $o['id'] ?? $oi }}">
+                                <div class="row row--between mb-1">
+                                    <div class="field @error('p.options.'.$oi.'.label') is-invalid @enderror" style="flex:1"><label class="label" for="og-{{ $oi }}">Option name</label><input class="input input--sm" id="og-{{ $oi }}" wire:model.blur="p.options.{{ $oi }}.label"></div>
+                                    <button type="button" class="btn btn--ghost btn--sm" wire:click="removeOption({{ $oi }})"><x-icon name="trash" class="icon--sm" />Remove option</button>
+                                </div>
+                                <table class="table edit-table table--compact">
+                                    <caption class="sr-only">Values for {{ $o['label'] }}</caption>
+                                    <thead><tr><th scope="col">Value</th><th scope="col" style="width:150px">Price +/- ({{ $cur }})</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+                                    <tbody>
+                                        @foreach ($o['values'] as $vi => $v)
+                                            <tr wire:key="opt-{{ $oi }}-v-{{ $vi }}">
+                                                <td><label class="sr-only" for="ov-{{ $oi }}-{{ $vi }}">Value</label><input class="input input--sm @error('p.options.'.$oi.'.values.'.$vi.'.label') is-invalid @enderror" id="ov-{{ $oi }}-{{ $vi }}" wire:model.blur="p.options.{{ $oi }}.values.{{ $vi }}.label"></td>
+                                                <td><label class="sr-only" for="od-{{ $oi }}-{{ $vi }}">Price change</label><input class="input input--sm" type="number" step="any" id="od-{{ $oi }}-{{ $vi }}" wire:model.blur="p.options.{{ $oi }}.values.{{ $vi }}.priceDelta"></td>
+                                                <td><button type="button" class="btn btn--ghost btn--icon btn--sm" wire:click="removeValue({{ $oi }}, {{ $vi }})" aria-label="Remove value"><x-icon name="x" /></button></td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                                <button type="button" class="btn btn--ghost btn--sm mt-1" wire:click="addValue({{ $oi }})"><x-icon name="plus" class="icon--sm" />Add value</button>
+                            </div>
+                        @endforeach
+                        <button type="button" class="btn btn--outline btn--sm mt-2" wire:click="addOption"><x-icon name="plus" class="icon--sm" />Add option</button>
+                    @endif
+
+                    {{-- ================= Images ================= --}}
+                    @if ($tab === 'images')
+                        <div class="grid-2">
+                            <div>
+                                <h3 class="h4">Generated mockup</h3>
+                                <div class="stage" style="max-width:320px">{!! Mockup::render(Mockup::forProduct($draft)) !!}</div>
+                                <p class="help mt-1">Mockups follow the product’s first colour and customisation settings. Photos below are added to the product gallery after the mockups.</p>
+                            </div>
+                            <div>
+                                <h3 class="h4">Studio photos</h3>
+                                <div class="options" style="grid-template-columns:1fr 1fr">
+                                    @foreach (Edit::STUDIO_PHOTOS as $ph)
+                                        <label class="option"><input type="checkbox" value="{{ $ph }}" wire:model.live="p.photos"><span class="option__box" style="flex-direction:column"><img src="{{ photo_url($ph) }}" alt="" style="border-radius:8px;aspect-ratio:4/3;object-fit:cover;width:100%" loading="lazy"><span class="small">{{ $ph }}</span></span></label>
+                                    @endforeach
+                                </div>
+                                <h3 class="h4 mt-3">Upload images</h3>
+                                <div class="dropzone @error('newUploads.*') is-invalid @enderror">
+                                    <label for="pe-up"><strong>Add product images</strong></label>
+                                    <p class="help mb-0">JPG, PNG or WEBP up to 5 MB. Uploaded images are saved with the product.</p>
+                                    <input id="pe-up" type="file" accept="image/jpeg,image/png,image/webp" multiple wire:model="newUploads">
+                                    <div wire:loading wire:target="newUploads" class="small muted">Uploading…</div>
+                                </div>
+                                @error('newUploads.*')<p class="error-msg">{{ $message }}</p>@enderror
+                                <div class="file-list">
+                                    @foreach ($uploadedPhotos as $path)
+                                        <div class="file-item" wire:key="ph-{{ $path }}">
+                                            <div class="file-item__thumb"><img src="{{ photo_url($path) }}" alt=""></div>
+                                            <div style="min-width:0;flex:1"><div class="file-item__name">{{ basename($path) }}</div><div class="file-item__meta">Saved</div></div>
+                                            <button type="button" class="btn btn--ghost btn--icon btn--sm" wire:click="removePhoto(@js($path))" aria-label="Remove image"><x-icon name="trash" /></button>
+                                        </div>
+                                    @endforeach
+                                    @foreach ($pending as $i => $f)
+                                        <div class="file-item" wire:key="pend-{{ $i }}">
+                                            <div class="file-item__thumb">@if ($f->isPreviewable())<img src="{{ $f->temporaryUrl() }}" alt="">@else<x-icon name="file" />@endif</div>
+                                            <div style="min-width:0;flex:1"><div class="file-item__name">{{ $f->getClientOriginalName() }}</div><div class="file-item__meta">Not saved yet</div></div>
+                                            <button type="button" class="btn btn--ghost btn--icon btn--sm" wire:click="removePending({{ $i }})" aria-label="Remove image"><x-icon name="trash" /></button>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+
+                    {{-- ================= Inventory ================= --}}
+                    @if ($tab === 'inventory')
+                        <p class="help">{{ $custom ? 'For custom products, track blank garment/material stock.' : 'Units available to sell.' }} Low stock at ≤ {{ $threshold }} (set in Settings). Leave empty for “not tracked”.</p>
+                        @php $cls = fn ($k) => ($inv[$k] ?? '') === '' ? '' : ((int) $inv[$k] === 0 ? ' out' : ((int) $inv[$k] <= $threshold ? ' low' : '')); @endphp
+                        @if ($garment)
+                            @if (! $p['colors'] || ! $p['sizes'])
+                                <p class="alert alert--warn"><x-icon name="info" />Choose colours and sizes first (Variants tab).</p>
+                            @else
+                                <div class="table-wrap"><table class="table table--compact">
+                                    <caption class="sr-only">Stock by colour and size</caption>
+                                    <thead><tr><th scope="col">Colour</th>@foreach ($p['sizes'] as $s)<th scope="col" class="num">{{ $s }}</th>@endforeach</tr></thead>
+                                    <tbody>
+                                        @foreach ($p['colors'] as $c)
+                                            <tr wire:key="inv-{{ $c }}">
+                                                <th scope="row"><span class="color-dot" style="background:{{ Mockup::hex($c) }}"></span> {{ Mockup::colorName($c) }}</th>
+                                                @foreach ($p['sizes'] as $s)
+                                                    <td class="num"><input class="input input--sm stock-input{{ $cls($c.'|'.$s) }}" type="number" min="0" wire:model.live.debounce.400ms="inv.{{ $c }}|{{ $s }}" aria-label="Stock for {{ Mockup::colorName($c) }} {{ $s }}"></td>
+                                                @endforeach
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table></div>
+                            @endif
+                        @elseif (empty($p['options'][0]))
+                            <p class="muted">This product has no options to track stock against.</p>
+                        @else
+                            @php $opt = $p['options'][0]; @endphp
+                            @if (collect($opt['values'])->contains(fn ($v) => empty($v['id'])))
+                                <p class="alert alert--info"><x-icon name="info" />Save the product first to track stock for new option values.</p>
+                            @endif
+                            <div class="table-wrap"><table class="table table--compact">
+                                <caption class="sr-only">Stock by {{ $opt['label'] }}</caption>
+                                <thead><tr><th scope="col">{{ $opt['label'] }}</th><th scope="col" class="num">Stock</th></tr></thead>
+                                <tbody>
+                                    @foreach ($variantRows as $key => $label)
+                                        <tr wire:key="inv-{{ $key }}"><td>{{ $label }}</td><td class="num"><input class="input input--sm stock-input{{ $cls($key) }}" type="number" min="0" wire:model.live.debounce.400ms="inv.{{ $key }}" aria-label="Stock for {{ $label }}"></td></tr>
+                                    @endforeach
+                                </tbody>
+                            </table></div>
+                        @endif
+                        @error('inv.*')<p class="error-msg">{{ $message }}</p>@enderror
+                    @endif
+
+                    {{-- ================= Pricing ================= --}}
+                    @if ($tab === 'pricing')
+                        <div class="field-row">
+                            <div class="field @error('p.base_price') is-invalid @enderror"><label class="label" for="pe-base">Base price per unit ({{ $cur }})</label><input class="input" type="number" min="0" step="any" id="pe-base" wire:model.live.debounce.400ms="p.base_price"><p class="help">Garment price before print for custom products.</p>@error('p.base_price')<p class="error-msg">{{ $message }}</p>@enderror</div>
+                            <div class="field"><label class="label" for="pe-tier">Quantity tier set</label><select class="select" id="pe-tier" wire:model.live="p.tier_set"><option value="">None</option>@foreach ($rules['tierSets'] as $k => $ts)<option value="{{ $k }}">{{ $ts['label'] }}</option>@endforeach</select><p class="help">Edit tiers in <a href="{{ route('admin.pricing') }}">Pricing rules</a>.</p></div>
+                        </div>
+                        <h3 class="h4 mt-3">Price preview</h3>
+                        @if ($tierRows)
+                            <div class="table-wrap"><table class="table table--compact">
+                                <caption class="sr-only">Price per unit by tier</caption>
+                                <thead><tr><th scope="col">Quantity</th><th scope="col">Tier</th><th scope="col" class="num">Discount</th><th scope="col" class="num">Unit (incl. first print location)</th></tr></thead>
+                                <tbody>@foreach ($tierRows as $r)<tr><td>{{ $r['range'] }}</td><td>{{ $r['label'] }}</td><td class="num">{{ fmt_number($r['discountPct']) }}%</td><td class="num">{{ money($r['unit']) }}</td></tr>@endforeach</tbody>
+                            </table></div>
+                        @else
+                            <p class="muted small">No tier preview for this configuration.</p>
+                        @endif
+                        <h3 class="h4 mt-3">Specifications</h3>
+                        <table class="table edit-table table--compact">
+                            <caption class="sr-only">Specifications</caption>
+                            <thead><tr><th scope="col">Label</th><th scope="col">Value</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+                            <tbody>
+                                @foreach ($p['specs'] as $i => $s)
+                                    <tr wire:key="spec-{{ $i }}">
+                                        <td><label class="sr-only" for="sp-l-{{ $i }}">Label</label><input class="input input--sm @error('p.specs.'.$i.'.0') is-invalid @enderror" id="sp-l-{{ $i }}" wire:model.blur="p.specs.{{ $i }}.0"></td>
+                                        <td><label class="sr-only" for="sp-v-{{ $i }}">Value</label><input class="input input--sm @error('p.specs.'.$i.'.1') is-invalid @enderror" id="sp-v-{{ $i }}" wire:model.blur="p.specs.{{ $i }}.1"></td>
+                                        <td><button type="button" class="btn btn--ghost btn--icon btn--sm" wire:click="removeSpec({{ $i }})" aria-label="Remove spec"><x-icon name="x" /></button></td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                        <button type="button" class="btn btn--ghost btn--sm mt-1" wire:click="addSpec"><x-icon name="plus" class="icon--sm" />Add specification</button>
+                    @endif
+
+                    {{-- ================= Customisation ================= --}}
+                    @if ($tab === 'custom')
+                        @if (! $custom || empty($p['customization']))
+                            <div class="alert alert--info"><x-icon name="info" /><span>This is a standard product. Switch the purchase path to “Custom-print product” on the General tab to configure the builder.</span></div>
+                        @else
+                            <div class="field-row">
+                                <div class="field"><label class="label" for="pe-mode">Builder mode</label><select class="select" id="pe-mode" wire:model.live="p.customization.mode">@foreach (Edit::MODES as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select></div>
+                                <div class="field"><label class="label" for="pe-mock">Mockup</label><select class="select" id="pe-mock" wire:model.live="p.customization.mockup">@foreach (Edit::MOCKUPS as $k)<option value="{{ $k }}">{{ $k }}</option>@endforeach</select></div>
+                            </div>
+                            @if (($p['customization']['mode'] ?? null) === 'garment')
+                                <fieldset class="mt-2 @error('p.customization.areas') is-invalid @enderror"><legend class="label mb-1">Allowed print locations</legend>
+                                    <div class="chips">
+                                        @foreach ($rules['printAreas'] as $code => $a)
+                                            <label class="chip"><input type="checkbox" value="{{ $code }}" wire:model="p.customization.areas"><span class="chip__box">{{ $a['label'] }}</span></label>
+                                        @endforeach
+                                    </div>
+                                    @error('p.customization.areas')<p class="error-msg">{{ $message }}</p>@enderror
+                                </fieldset>
+                            @endif
+                            <fieldset class="mt-2 @error('p.customization.methods') is-invalid @enderror"><legend class="label mb-1">Allowed printing methods</legend>
+                                <div class="chips">
+                                    @foreach ($rules['printMethods'] as $code => $m)
+                                        <label class="chip"><input type="checkbox" value="{{ $code }}" wire:model="p.customization.methods"><span class="chip__box">{{ $m['label'] }}</span></label>
+                                    @endforeach
+                                </div>
+                                @error('p.customization.methods')<p class="error-msg">{{ $message }}</p>@enderror
+                            </fieldset>
+                            <p class="help mt-2">The builder only shows the locations and methods selected here.@if ($builderUrl) <a href="{{ $builderUrl }}" target="_blank" rel="noopener">Open in builder</a> after saving.@endif</p>
+                        @endif
+                    @endif
+                </div>
+            </section>
+
+            <aside>
+                <section class="panel">
+                    <div class="panel__head"><h2>Preview</h2><x-type-badge :type="$p['purchase_type']" /></div>
+                    <div class="panel__body">
+                        <div style="aspect-ratio:1;background:var(--cream-100);border-radius:12px;padding:8%">{!! Mockup::render(Mockup::forProduct($draft)) !!}</div>
+                        <p class="mt-2 mb-0"><strong>{{ $p['name'] ?: 'Untitled product' }}</strong><br><span class="small muted">From {{ money($from) }} · {{ CatalogStatus::tryFrom($p['status'])?->label() }}</span></p>
+                    </div>
+                </section>
+                <div class="panel mt-2">
+                    <div class="panel__body">
+                        <button type="submit" class="btn btn--primary btn--block" wire:loading.attr="disabled" wire:target="save"><x-icon name="save" /><span wire:loading.remove wire:target="save">Save product</span><span wire:loading wire:target="save">Saving…</span></button>
+                        @if ($storefrontUrl)<a class="btn btn--ghost btn--block btn--sm mt-1" href="{{ $storefrontUrl }}" target="_blank" rel="noopener">View on storefront <x-icon name="external" class="icon--sm" /></a>@endif
+                        <p class="help mt-1 mb-0" role="status">{{ $dirty ? 'Unsaved changes.' : 'All changes saved.' }}</p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </form>
+    @if ($dirty)
+        <div x-data x-init="window.onbeforeunload = e => { e.preventDefault(); e.returnValue = ''; }" x-on:livewire:navigating.window="window.onbeforeunload = null"></div>
+    @else
+        <div x-data x-init="window.onbeforeunload = null"></div>
+    @endif
+</div>

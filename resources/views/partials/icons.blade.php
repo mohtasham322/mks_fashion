@@ -1,0 +1,1 @@
+{!! \App\Support\Icons::sprite() !!}

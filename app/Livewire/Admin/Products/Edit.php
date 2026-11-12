@@ -1,0 +1,506 @@
+<?php
+
+namespace App\Livewire\Admin\Products;
+
+use App\Enums\CatalogStatus;
+use App\Enums\Permission;
+use App\Enums\PricingModel;
+use App\Enums\PurchaseType;
+use App\Livewire\Admin\Concerns\AdminComponent;
+use App\Models\Category;
+use App\Models\Color;
+use App\Models\Product;
+use App\Services\Pricing\PricingService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+
+/**
+ * Product editor (admin/product-edit.js): general, variants & options, images, inventory, pricing, customisation.
+ * Saves to products + color_product + inventory_levels, so the storefront uses the new values immediately.
+ */
+class Edit extends Component
+{
+    use AdminComponent, WithFileUploads;
+
+    public const TABS = ['general' => 'General', 'variants' => 'Variants & options', 'images' => 'Images', 'inventory' => 'Inventory', 'pricing' => 'Pricing', 'custom' => 'Customisation'];
+
+    public const ALL_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '2-3Y', '4-5Y', '6-7Y', '8-9Y', '10-11Y', '12-13Y'];
+
+    public const STUDIO_PHOTOS = ['dtf-heat-press.jpg', 'studio-rack-tees.jpg', 'dtf-printer-studio.jpg', 'ready-design-tees.jpg', 'folded-brand-tees.jpg'];
+
+    public const MODES = [
+        'garment' => 'Garment — sizes, locations, method',
+        'transfers' => 'Print only — transfers / stickers by piece (Print services)',
+        'meter' => 'Print only — by the linear metre (Print services)',
+        'sheet' => 'Transfer sheet — size/length + qty',
+        'fixed' => 'Fixed item — option + qty',
+    ];
+
+    public const MOCKUPS = ['tee', 'hoodie', 'sweatshirt', 'polo', 'sheet'];
+
+    #[Locked]
+    public ?int $productId = null;
+
+    #[Url(except: 'general')]
+    public string $tab = 'general';
+
+    /** Editable product state (mirrors the products row). */
+    public array $p = [];
+
+    /** variant_key => qty ('' = not tracked) */
+    public array $inv = [];
+
+    public string $newSize = '';
+
+    /** Images picked in this session, stored on save. */
+    public array $pending = [];
+
+    public $newUploads = [];
+
+    public bool $dirty = false;
+
+    protected function permission(): ?Permission
+    {
+        return Permission::Products;
+    }
+
+    public function mount(?Product $product = null): void
+    {
+        if (! array_key_exists($this->tab, self::TABS)) {
+            $this->tab = 'general';
+        }
+        if ($product?->exists) {
+            $product->load(['colors', 'inventory']);
+            $this->productId = $product->id;
+            $this->p = [
+                'name' => $product->name, 'slug' => $product->slug, 'category_id' => $product->category_id,
+                'status' => $product->status->value, 'availability' => (string) $product->availability,
+                'purchase_type' => $product->purchase_type->value, 'pricing_model' => $product->pricing_model->value,
+                'base_price' => (float) $product->base_price, 'tier_set' => (string) $product->tier_set,
+                'featured' => (bool) $product->featured, 'summary' => (string) $product->summary,
+                'description' => (string) $product->description, 'badges' => implode(', ', $product->badges ?? []),
+                'limits' => ['min' => (int) ($product->limits['min'] ?? 1), 'bulkFrom' => (int) ($product->limits['bulkFrom'] ?? 12)],
+                'colors' => $product->colors->pluck('code')->all(),
+                'sizes' => $product->sizes ?? [],
+                'options' => $product->options ?? [],
+                'specs' => $product->specs ?? [],
+                'photos' => $product->photos ?? [],
+                'customization' => $product->customization,
+            ];
+            $this->inv = $product->inventory->mapWithKeys(fn ($l) => [$l->variant_key => (string) $l->qty])->all();
+        } else {
+            $this->p = [
+                'name' => '', 'slug' => '', 'category_id' => Category::ordered()->value('id'), 'status' => 'draft', 'availability' => '',
+                'purchase_type' => 'custom', 'pricing_model' => 'garment', 'base_price' => 0, 'tier_set' => 'apparel', 'featured' => false,
+                'summary' => '', 'description' => '', 'badges' => '', 'limits' => ['min' => 1, 'bulkFrom' => 12],
+                'colors' => ['white', 'black'], 'sizes' => ['S', 'M', 'L', 'XL'], 'options' => [], 'specs' => [], 'photos' => [],
+                'customization' => ['mode' => 'garment', 'mockup' => 'tee', 'areas' => ['front', 'back'], 'methods' => ['dtf']],
+            ];
+        }
+    }
+
+    /* ---------------- interactions ---------------- */
+
+    public function setTab(string $tab): void
+    {
+        if (array_key_exists($tab, self::TABS)) {
+            $this->tab = $tab;
+        }
+    }
+
+    public function updated($name): void
+    {
+        if ($name !== 'tab' && $name !== 'newSize' && $name !== 'newUploads') {
+            $this->dirty = true;
+        }
+    }
+
+    public function updatedP($value, $key): void
+    {
+        if ($key === 'purchase_type') {
+            if ($value === PurchaseType::Custom->value && empty($this->p['customization'])) {
+                $this->p['customization'] = ['mode' => $this->p['pricing_model'] === 'garment' ? 'garment' : 'fixed', 'mockup' => 'tee', 'areas' => ['front'], 'methods' => ['dtf']];
+            }
+            if ($value === PurchaseType::Standard->value) {
+                $this->p['customization'] = null;
+            }
+        }
+        if (str_starts_with($key, 'sizes')) {
+            $this->p['sizes'] = self::sortSizes($this->p['sizes'] ?? []);
+        }
+    }
+
+    public static function sortSizes(array $sizes): array
+    {
+        $sizes = array_values(array_unique(array_filter($sizes, fn ($s) => $s !== '' && $s !== null)));
+        usort($sizes, function ($a, $b) {
+            $ia = array_search($a, self::ALL_SIZES, true);
+            $ib = array_search($b, self::ALL_SIZES, true);
+
+            return ($ia === false ? 99 : $ia) <=> ($ib === false ? 99 : $ib);
+        });
+
+        return $sizes;
+    }
+
+    public function addSize(): void
+    {
+        $v = Str::upper(trim($this->newSize));
+        if ($v !== '' && mb_strlen($v) <= 12 && ! in_array($v, $this->p['sizes'], true)) {
+            $this->p['sizes'] = self::sortSizes([...$this->p['sizes'], $v]);
+            $this->dirty = true;
+        }
+        $this->newSize = '';
+    }
+
+    public function addOption(): void
+    {
+        $this->p['options'][] = ['id' => 'opt'.(count($this->p['options']) + 1).Str::lower(Str::random(3)), 'label' => 'New option', 'values' => [['id' => '', 'label' => 'Value 1', 'priceDelta' => 0]]];
+        $this->dirty = true;
+    }
+
+    public function removeOption(int $i): void
+    {
+        unset($this->p['options'][$i]);
+        $this->p['options'] = array_values($this->p['options']);
+        $this->dirty = true;
+    }
+
+    public function addValue(int $i): void
+    {
+        $this->p['options'][$i]['values'][] = ['id' => '', 'label' => 'New value', 'priceDelta' => 0];
+        $this->dirty = true;
+    }
+
+    public function removeValue(int $i, int $j): void
+    {
+        if (count($this->p['options'][$i]['values'] ?? []) <= 1) {
+            $this->toast('An option needs at least one value.', 'error');
+
+            return;
+        }
+        unset($this->p['options'][$i]['values'][$j]);
+        $this->p['options'][$i]['values'] = array_values($this->p['options'][$i]['values']);
+        $this->dirty = true;
+    }
+
+    public function addSpec(): void
+    {
+        $this->p['specs'][] = ['', ''];
+        $this->dirty = true;
+    }
+
+    public function removeSpec(int $i): void
+    {
+        unset($this->p['specs'][$i]);
+        $this->p['specs'] = array_values($this->p['specs']);
+        $this->dirty = true;
+    }
+
+    public function updatedNewUploads(): void
+    {
+        $this->validate(['newUploads.*' => ['image', 'max:5120', 'extensions:jpg,jpeg,png,webp']], [
+            'newUploads.*.image' => 'Product images must be JPG, PNG or WEBP.',
+            'newUploads.*.extensions' => 'Product images must be JPG, PNG or WEBP.',
+            'newUploads.*.max' => 'Product images must be 5 MB or smaller.',
+        ]);
+        $this->pending = array_merge($this->pending, $this->newUploads);
+        $this->newUploads = [];
+        $this->dirty = true;
+    }
+
+    public function removePending(int $i): void
+    {
+        unset($this->pending[$i]);
+        $this->pending = array_values($this->pending);
+    }
+
+    public function removePhoto(string $path): void
+    {
+        $this->p['photos'] = array_values(array_filter($this->p['photos'], fn ($x) => $x !== $path));
+        $this->dirty = true;
+    }
+
+    /* ---------------- save ---------------- */
+
+    private function editorRules(): array
+    {
+        $garment = ($this->p['pricing_model'] ?? null) === PricingModel::Garment->value;
+        $custom = ($this->p['purchase_type'] ?? null) === PurchaseType::Custom->value;
+        $tierSets = array_keys(app(PricingService::class)->rules()['tierSets'] ?? []);
+
+        return [
+            'p.name' => ['required', 'string', 'max:150'],
+            'p.slug' => ['nullable', 'string', 'max:150', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
+            'p.category_id' => ['required', 'integer', 'exists:categories,id'],
+            'p.status' => ['required', Rule::enum(CatalogStatus::class)],
+            'p.availability' => ['nullable', 'in:made_to_order,quote_only'],
+            'p.purchase_type' => ['required', Rule::enum(PurchaseType::class)],
+            'p.pricing_model' => ['required', Rule::enum(PricingModel::class)],
+            'p.base_price' => ['required', 'numeric', 'min:0', 'max:9999999'],
+            'p.tier_set' => ['nullable', Rule::in($tierSets)],
+            'p.summary' => ['nullable', 'string', 'max:500'],
+            'p.description' => ['nullable', 'string', 'max:10000'],
+            'p.badges' => ['nullable', 'string', 'max:300'],
+            'p.limits.min' => ['required', 'integer', 'min:1', 'max:100000'],
+            'p.limits.bulkFrom' => ['required', 'integer', 'min:1', 'max:100000'],
+            'p.colors' => [$garment ? 'required' : 'nullable', 'array', $garment ? 'min:1' : 'min:0'],
+            'p.colors.*' => ['string', 'exists:colors,code'],
+            'p.sizes' => [$garment ? 'required' : 'nullable', 'array', $garment ? 'min:1' : 'min:0'],
+            'p.sizes.*' => ['string', 'max:12'],
+            'p.options' => ['array'],
+            'p.options.*.label' => ['required', 'string', 'max:60'],
+            'p.options.*.values' => ['required', 'array', 'min:1'],
+            'p.options.*.values.*.label' => ['required', 'string', 'max:80'],
+            'p.options.*.values.*.priceDelta' => ['nullable', 'numeric', 'min:-9999999', 'max:9999999'],
+            'p.specs.*.0' => ['required', 'string', 'max:80'],
+            'p.specs.*.1' => ['required', 'string', 'max:300'],
+            'p.customization' => [$custom ? 'required' : 'nullable', 'array'],
+            'p.customization.mode' => [$custom ? 'required' : 'nullable', Rule::in(array_keys(self::MODES))],
+            'p.customization.mockup' => [$custom ? 'required' : 'nullable', Rule::in(self::MOCKUPS)],
+            'p.customization.areas' => [$custom && ($this->p['customization']['mode'] ?? null) === 'garment' ? 'required' : 'nullable', 'array'],
+            'p.customization.methods' => [$custom ? 'required' : 'nullable', 'array'],
+            'inv.*' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+            'pending.*' => ['image', 'max:5120'],
+        ];
+    }
+
+    private function editorMessages(): array
+    {
+        return [
+            'p.name.required' => 'Product name is required.',
+            'p.slug.regex' => 'Use lowercase letters, numbers and dashes in the URL slug.',
+            'p.base_price.*' => 'Base price must be 0 or more.',
+            'p.colors.required' => 'Choose at least one colour.',
+            'p.colors.min' => 'Choose at least one colour.',
+            'p.sizes.required' => 'Choose at least one size.',
+            'p.sizes.min' => 'Choose at least one size.',
+            'p.limits.min.*' => 'Minimum order must be at least 1.',
+            'p.limits.bulkFrom.*' => 'Bulk pricing must start at 1 or more.',
+            'p.options.*.label.required' => 'Every option needs a name.',
+            'p.options.*.values.*.label.required' => 'Every option value needs a label.',
+            'p.specs.*.*.required' => 'Fill in or remove empty specification rows.',
+            'p.customization.areas.required' => 'Choose at least one print location.',
+            'p.customization.methods.required' => 'Choose at least one printing method.',
+            'inv.*.*' => 'Stock must be a whole number, 0 or more.',
+        ];
+    }
+
+    private static function tabFor(string $key): string
+    {
+        return match (true) {
+            str_starts_with($key, 'p.colors'), str_starts_with($key, 'p.sizes'), str_starts_with($key, 'p.options'), $key === 'p.pricing_model' => 'variants',
+            str_starts_with($key, 'p.base_price'), str_starts_with($key, 'p.tier_set'), str_starts_with($key, 'p.specs') => 'pricing',
+            str_starts_with($key, 'p.customization') => 'custom',
+            str_starts_with($key, 'inv') => 'inventory',
+            str_starts_with($key, 'pending') => 'images',
+            default => 'general',
+        };
+    }
+
+    public function save()
+    {
+        try {
+            $this->validate($this->editorRules(), $this->editorMessages());
+        } catch (ValidationException $e) {
+            $this->tab = self::tabFor(array_key_first($e->errors()));
+            throw $e;
+        }
+
+        $d = $this->p;
+        $custom = $d['purchase_type'] === PurchaseType::Custom->value;
+
+        // Stable ids for options / values (inventory rows and saved carts reference them).
+        $options = [];
+        foreach ($d['options'] as $o) {
+            $vals = [];
+            $used = [];
+            foreach ($o['values'] as $v) {
+                $id = trim((string) ($v['id'] ?? '')) ?: (Str::slug($v['label']) ?: 'v');
+                $base = $id;
+                $n = 2;
+                while (in_array($id, $used, true)) {
+                    $id = $base.'-'.$n++;
+                }
+                $used[] = $id;
+                $vals[] = ['id' => $id, 'label' => trim($v['label']), 'priceDelta' => (float) ($v['priceDelta'] ?? 0)];
+            }
+            $options[] = ['id' => $o['id'] ?: Str::slug($o['label']), 'label' => trim($o['label']), 'values' => $vals];
+        }
+
+        $customization = $custom ? [
+            'mode' => $d['customization']['mode'],
+            'mockup' => $d['customization']['mockup'],
+            'areas' => array_values($d['customization']['areas'] ?? []),
+            'methods' => array_values($d['customization']['methods'] ?? []),
+        ] : null;
+
+        $isNew = ! $this->productId;
+        $product = DB::transaction(function () use ($d, $options, $customization) {
+            $product = $this->productId ? Product::lockForUpdate()->findOrFail($this->productId) : new Product;
+
+            $photos = $d['photos'];
+            foreach ($this->pending as $file) {
+                $photos[] = $file->store('products', 'public');
+            }
+
+            $product->fill([
+                'category_id' => (int) $d['category_id'],
+                'slug' => Index::uniqueSlug($d['slug'] ?: $d['name'], $product->id),
+                'name' => trim($d['name']),
+                'purchase_type' => $d['purchase_type'],
+                'pricing_model' => $d['pricing_model'],
+                'base_price' => (float) $d['base_price'],
+                'tier_set' => $d['tier_set'] ?: null,
+                'status' => $d['status'],
+                'featured' => (bool) $d['featured'],
+                'availability' => $d['availability'] ?: null,
+                'summary' => trim($d['summary']) ?: null,
+                'description' => trim($d['description']) ?: null,
+                'badges' => collect(explode(',', $d['badges']))->map(fn ($b) => trim($b))->filter()->values()->all() ?: null,
+                'sizes' => array_values($d['sizes'] ?? []),
+                'options' => $options ?: null,
+                'customization' => $customization,
+                'limits' => ['min' => (int) $d['limits']['min'], 'bulkFrom' => (int) $d['limits']['bulkFrom']],
+                'specs' => array_values(array_map(fn ($s) => [trim($s[0]), trim($s[1])], $d['specs'])) ?: null,
+                'photos' => array_values(array_unique($photos)) ?: null,
+            ])->save();
+
+            $colorIds = Color::whereIn('code', $d['colors'] ?? [])->pluck('id', 'code');
+            $sync = [];
+            foreach (array_values($d['colors'] ?? []) as $i => $code) {
+                if (isset($colorIds[$code])) {
+                    $sync[$colorIds[$code]] = ['sort' => $i];
+                }
+            }
+            $product->colors()->sync($sync);
+
+            // Inventory: keep only keys valid for the current variants; empty = not tracked.
+            $valid = array_keys($this->variantRows());
+            $keep = [];
+            foreach ($this->inv as $key => $qty) {
+                if ($qty === '' || $qty === null || ! in_array($key, $valid, true)) {
+                    continue;
+                }
+                $product->inventory()->updateOrCreate(['variant_key' => $key], ['qty' => (int) $qty]);
+                $keep[] = $key;
+            }
+            $product->inventory()->whereNotIn('variant_key', $keep ?: ['__none__'])->delete();
+
+            return $product;
+        });
+
+        $this->pending = [];
+        $this->dirty = false;
+
+        if ($isNew) {
+            session()->flash('toast', ['message' => 'Product created — the storefront uses the new values.', 'type' => 'success']);
+
+            return $this->redirectRoute('admin.products.edit', ['product' => $product, 'tab' => $this->tab], navigate: false);
+        }
+
+        $this->p['slug'] = $product->slug;
+        $this->p['photos'] = $product->photos ?? [];
+        $this->p['options'] = $product->options ?? [];
+        $this->toast('Product saved — the storefront uses the new values.');
+
+        return null;
+    }
+
+    /* ---------------- view helpers ---------------- */
+
+    /** @return array<string, string> variant_key => label (port of tabInventory). */
+    private function variantRows(): array
+    {
+        $rows = [];
+        if (($this->p['pricing_model'] ?? null) === PricingModel::Garment->value) {
+            foreach ($this->p['colors'] ?? [] as $c) {
+                foreach ($this->p['sizes'] ?? [] as $s) {
+                    $rows[$c.'|'.$s] = $c.' '.$s;
+                }
+            }
+
+            return $rows;
+        }
+        foreach ($this->p['options'][0]['values'] ?? [] as $v) {
+            if (! empty($v['id'])) {
+                $rows[$v['id']] = $v['label'];
+            }
+        }
+
+        return $rows;
+    }
+
+    /** Unsaved Product built from the form, for the mockup + price previews. */
+    private function draftProduct(): Product
+    {
+        $d = $this->p;
+        $prod = new Product;
+        $prod->forceFill([
+            'name' => $d['name'] ?: 'Untitled product',
+            'purchase_type' => $d['purchase_type'],
+            'pricing_model' => $d['pricing_model'],
+            'base_price' => (float) ($d['base_price'] ?: 0),
+            'tier_set' => $d['tier_set'] ?: null,
+            'status' => $d['status'],
+            'sizes' => $d['sizes'] ?? [],
+            'options' => $d['options'] ?: null,
+            'customization' => $d['purchase_type'] === 'custom' ? $d['customization'] : null,
+            'limits' => $d['limits'],
+            'availability' => $d['availability'] ?: null,
+        ]);
+        if ($this->productId) {
+            $prod->graphic = Product::whereKey($this->productId)->value('graphic');
+        }
+        $order = array_flip(array_values($d['colors'] ?? []));
+        $prod->setRelation('colors', Color::whereIn('code', $d['colors'] ?? [])->get()->sortBy(fn ($c) => $order[$c->code] ?? 99)->values());
+        $prod->setRelation('category', Category::find($d['category_id']));
+        $prod->setRelation('inventory', collect());
+
+        return $prod;
+    }
+
+    public function render()
+    {
+        $pricing = app(PricingService::class);
+        $rules = $pricing->rules();
+        $draft = $this->draftProduct();
+        try {
+            $from = $pricing->fromPrice($draft)['amount'];
+        } catch (\Throwable) {
+            $from = (float) ($this->p['base_price'] ?: 0);
+        }
+        $tierRows = [];
+        if ($this->tab === 'pricing') {
+            try {
+                $c = $this->p['customization'] ?? null;
+                $tierRows = $pricing->tierTable($draft, $c ? ['areas' => array_slice($c['areas'] ?? [], 0, 1), 'method' => $c['methods'][0] ?? null] : []);
+            } catch (\Throwable) {
+                $tierRows = [];
+            }
+        }
+        $sizeChoices = array_values(array_unique(array_merge(self::ALL_SIZES, $this->p['sizes'] ?? [])));
+
+        return view('livewire.admin.products.edit', [
+            'categories' => Category::ordered()->get(['id', 'name']),
+            'palette' => Color::orderBy('sort')->get(),
+            'rules' => $rules,
+            'draft' => $draft,
+            'from' => $from,
+            'tierRows' => $tierRows,
+            'sizeChoices' => $sizeChoices,
+            'variantRows' => $this->variantRows(),
+            'threshold' => (int) setting('store.lowStockThreshold', 5),
+            'uploadedPhotos' => array_values(array_filter($this->p['photos'] ?? [], fn ($x) => str_starts_with($x, 'products/'))),
+            'storefrontUrl' => $this->productId ? route('product', Product::whereKey($this->productId)->value('slug')) : null,
+            'builderUrl' => $this->productId && $this->p['purchase_type'] === 'custom' ? \App\Support\Links::customize(Product::find($this->productId)) : null,
+        ]);
+    }
+}

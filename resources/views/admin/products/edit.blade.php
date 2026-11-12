@@ -1,0 +1,4 @@
+<x-layouts.admin :title="$product ? $product->name : 'New product'" crumb="Catalogue / Products" active="products">
+    <x-slot:actions><a class="btn btn--ghost btn--sm" href="{{ route('admin.products') }}"><x-icon name="arrow-left" class="icon--sm" />Products</a></x-slot:actions>
+    <livewire:admin.products.edit :product="$product" />
+</x-layouts.admin>
