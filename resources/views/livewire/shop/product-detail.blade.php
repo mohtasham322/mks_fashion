@@ -43,7 +43,6 @@
                 <strong>{{ $priceMain }}@if ($priceSuffix) <small class="small muted" style="font-size:1rem">{{ $priceSuffix }}</small>@endif</strong>
                 <span class="small muted">{{ $priceNote }}</span>
             </div>
-            <p class="mb-0"><span class="ph-note"><x-icon name="info" class="icon--sm" />Placeholder price — editable by the MKS team</span></p>
 
             {{-- Colour --}}
             @if ($garment && $p->colors->isNotEmpty())
@@ -173,7 +172,7 @@
                                 <tr @if ($cur) class="is-current" aria-current="true" @endif>
                                     <td>{{ $r['range'] }}</td>
                                     <td>{{ $r['label'] }}@if ($r['discountPct']) <span class="small muted">({{ fmt_qty($r['discountPct']) }}% off)</span>@endif</td>
-                                    <td class="num"><span class="ph">{{ money($r['unit']) }}</span></td>
+                                    <td class="num">{{ money($r['unit']) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

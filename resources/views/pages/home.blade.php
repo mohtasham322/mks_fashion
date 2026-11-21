@@ -167,7 +167,6 @@
                     <x-product-card :product="$p" />
                 @endforeach
             </div>
-            <p class="mt-2"><span class="ph-note"><x-icon name="info" class="icon--sm" />All prices shown are placeholder, indicative prices for review — the MKS team will set final pricing.</span></p>
         </div>
     </section>
 
@@ -229,13 +228,13 @@
                                 <tr>
                                     <td>{{ fmt_qty($t['min']) }}{{ $next ? '–'.fmt_qty($next['min'] - 1) : '+' }} pcs</td>
                                     <td>{{ $t['label'] }}</td>
-                                    <td class="num">@if ($t['discountPct'])<span class="ph">{{ fmt_qty($t['discountPct']) }}% off</span>@else — @endif</td>
+                                    <td class="num">@if ($t['discountPct']){{ fmt_qty($t['discountPct']) }}% off @else — @endif</td>
                                 </tr>
                             @endforeach
                         </tbody>
                     </table>
                 </div>
-                <p class="help mt-1" id="tier-note">Placeholder tiers for apparel — editable by the MKS team in Admin → Pricing.</p>
+                <p class="help mt-1" id="tier-note">Quantity discounts for apparel. Final pricing is confirmed on your order or quote.</p>
             </div>
         </div>
     </section>

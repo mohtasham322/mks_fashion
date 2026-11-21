@@ -123,7 +123,7 @@
                         <div class="faq__body">
                             <div class="table-wrap"><table class="table table--compact"><caption class="sr-only">Size bands</caption>
                                 <thead><tr><th scope="col">Band</th><th scope="col">Fits up to</th><th scope="col" class="num">Per piece</th></tr></thead>
-                                <tbody>@foreach ($cfg['transfers']['sizeBands'] ?? [] as $b)<tr><td>{{ $b['label'] }}</td><td>{{ PP::dimText($b['maxW'], $b['maxH'], 'cm') }}</td><td class="num"><span class="ph">{{ money($b['price']) }}</span></td></tr>@endforeach</tbody>
+                                <tbody>@foreach ($cfg['transfers']['sizeBands'] ?? [] as $b)<tr><td>{{ $b['label'] }}</td><td>{{ PP::dimText($b['maxW'], $b['maxH'], 'cm') }}</td><td class="num">{{ money($b['price']) }}</td></tr>@endforeach</tbody>
                             </table></div>
                             <p class="help mt-1 mb-0">Designs fit a band in either orientation. Larger designs need a layout review. Quantity discounts apply per design.</p>
                         </div>
@@ -140,7 +140,7 @@
                             <label class="option"><input type="radio" wire:model.live="rollWidth" value="{{ $r['id'] }}" @disabled($ppm === null)>
                                 <span class="option__box"><span class="option__check" aria-hidden="true"></span>
                                     <span><span class="option__title">{{ $r['label'] }} — {{ PP::widthText($r['widthCm']) }}</span>
-                                        <span class="option__meta">@if ($ppm === null) Not available for this material @else<strong><span class="ph">{{ money($ppm) }}</span> per linear m</strong> · printable width {{ fmt_qty($r['widthCm']) }} cm @endif</span></span>
+                                        <span class="option__meta">@if ($ppm === null) Not available for this material @else<strong>{{ money($ppm) }} per linear m</strong> · printable width {{ fmt_qty($r['widthCm']) }} cm @endif</span></span>
                                 </span>
                             </label>
                         @endforeach
@@ -169,7 +169,7 @@
                         @include('livewire.builder.partials.file-box', ['key' => 'gang', 'file' => $gangFile, 'label' => 'Upload your gang sheet'])
                         @include('livewire.builder.partials.length-field', ['label' => 'Length to print', 'required' => true])
                         @if (! empty($arr['enabled']))
-                            <label class="check mt-2"><input type="checkbox" wire:model.live="arrangement"><span>Check &amp; adjust my gang sheet — {{ $arr['label'] }} (<span class="ph">+{{ money($arr['flatFee']) }}</span>). <span class="muted">Adds a layout review before pricing is final.</span></span></label>
+                            <label class="check mt-2"><input type="checkbox" wire:model.live="arrangement"><span>Check &amp; adjust my gang sheet — {{ $arr['label'] }} (+{{ money($arr['flatFee']) }}). <span class="muted">Adds a layout review before pricing is final.</span></span></label>
                         @endif
                     @else
                         <div class="alert alert--warn mb-2"><x-icon name="clipboard" /><div><strong>Layout review required.</strong> Our team arranges your designs on the roll and confirms the length before the price is final. We don’t estimate how many designs fit from your files — this order is sent as a quote request.</div></div>
@@ -187,7 +187,7 @@
                         @endforeach
                         <button type="button" class="btn btn--outline btn--sm mt-2" wire:click="addDesign"><x-icon name="plus" class="icon--sm" />Add another design</button>
                         @if (! empty($arr['enabled']))
-                            <label class="check mt-3"><input type="checkbox" wire:model.live="arrangement"><span>{{ $arr['label'] }} (<span class="ph">{{ money($arr['flatFee']) }} + {{ money($arr['perDesignFee']) }} per design</span>)</span></label>
+                            <label class="check mt-3"><input type="checkbox" wire:model.live="arrangement"><span>{{ $arr['label'] }} ({{ money($arr['flatFee']) }} + {{ money($arr['perDesignFee']) }} per design)</span></label>
                         @endif
                         @include('livewire.builder.partials.length-field', ['label' => 'Your estimated length', 'required' => false])
                     @endif

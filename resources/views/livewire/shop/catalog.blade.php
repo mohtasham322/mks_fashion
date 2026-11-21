@@ -46,7 +46,6 @@
                     <div class="field"><label class="label small" for="f-min">Min</label><input class="input input--sm" id="f-min" type="number" min="0" inputmode="numeric" wire:model.live.debounce.500ms="min"></div>
                     <div class="field"><label class="label small" for="f-max">Max</label><input class="input input--sm" id="f-max" type="number" min="0" inputmode="numeric" wire:model.live.debounce.500ms="max"></div>
                 </div>
-                <p class="help mt-1">Placeholder prices.</p>
             </fieldset>
 
             @if (! empty($facets['colors']))
