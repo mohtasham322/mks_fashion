@@ -41,7 +41,9 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            // Live server keeps the docroot at the project folder, so public files are under /public/storage
+            // (set PUBLIC_STORAGE_URL=https://www.mksfashion.com/public/storage there). Locally: APP_URL/storage.
+            'url' => env('PUBLIC_STORAGE_URL', rtrim(env('APP_URL', 'http://localhost'), '/').'/storage'),
             'visibility' => 'public',
             'throw' => false,
             'report' => false,
