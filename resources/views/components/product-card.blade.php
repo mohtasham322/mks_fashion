@@ -15,8 +15,13 @@
     $colors = $p->colors;
 @endphp
 <article {{ $attributes->merge(['class' => 'pcard']) }}>
-    <div class="pcard__media">
-        <x-mockup :spec="\App\Support\Mockup::forProduct($p)" />
+    @php $mainPhoto = $p->mainPhotoUrl(); @endphp
+    <div class="pcard__media @if ($mainPhoto) pcard__media--photo @endif">
+        @if ($mainPhoto)
+            <img src="{{ $mainPhoto }}" alt="{{ $p->name }}" loading="lazy">
+        @else
+            <x-mockup :spec="\App\Support\Mockup::forProduct($p)" />
+        @endif
         <div class="pcard__badges">
             <x-type-badge :type="$p->purchase_type" />
             @if (($p->stock_state ?? 'in_stock') !== 'in_stock')

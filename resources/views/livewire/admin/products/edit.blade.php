@@ -120,7 +120,11 @@
                             <div>
                                 <h3 class="h4">Generated mockup</h3>
                                 <div class="stage" style="max-width:320px">{!! Mockup::render(Mockup::forProduct($draft)) !!}</div>
-                                <p class="help mt-1">Mockups follow the product’s first colour and customisation settings. Photos below are added to the product gallery after the mockups.</p>
+                                @if ($p['purchase_type'] === 'standard')
+                                    <p class="help mt-1"><strong>Ready to wear:</strong> once you upload product photos, the storefront shows only your photos (the first one is the main image on the product page, cards and search) and hides this mockup. Without uploaded photos the mockup is used.</p>
+                                @else
+                                    <p class="help mt-1">Custom-print products always show this mockup first, so customers can see the print areas. Photos below are added to the gallery after the mockups.</p>
+                                @endif
                             </div>
                             <div>
                                 <h3 class="h4">Studio photos</h3>
@@ -132,27 +136,46 @@
                                 <h3 class="h4 mt-3">Upload images</h3>
                                 <div class="dropzone @error('newUploads.*') is-invalid @enderror">
                                     <label for="pe-up"><strong>Add product images</strong></label>
-                                    <p class="help mb-0">JPG, PNG or WEBP up to 5 MB. Uploaded images are saved with the product.</p>
+                                    <p class="help mb-0">Select several at once (front, back, side, details…). JPG, PNG or WEBP up to 5 MB each, up to {{ Edit::MAX_PHOTOS }} images. Images are saved when you save the product.</p>
                                     <input id="pe-up" type="file" accept="image/jpeg,image/png,image/webp" multiple wire:model="newUploads">
                                     <div wire:loading wire:target="newUploads" class="small muted">Uploading…</div>
                                 </div>
                                 @error('newUploads.*')<p class="error-msg">{{ $message }}</p>@enderror
                                 <div class="file-list">
-                                    @foreach ($uploadedPhotos as $path)
+                                    @foreach ($uploadedPhotos as $n => $path)
                                         <div class="file-item" wire:key="ph-{{ $path }}">
                                             <div class="file-item__thumb"><img src="{{ photo_url($path) }}" alt=""></div>
-                                            <div style="min-width:0;flex:1"><div class="file-item__name">{{ basename($path) }}</div><div class="file-item__meta">Saved</div></div>
-                                            <button type="button" class="btn btn--ghost btn--icon btn--sm" wire:click="removePhoto(@js($path))" aria-label="Remove image"><x-icon name="trash" /></button>
+                                            <div style="min-width:0;flex:1">
+                                                <div class="file-item__name">@if ($n === 0)<span class="badge badge--dark">Main</span> @endif{{ basename($path) }}</div>
+                                                <label class="sr-only" for="ph-label-{{ $n }}">Angle for image {{ $n + 1 }}</label>
+                                                <input id="ph-label-{{ $n }}" class="input input--sm mt-1" type="text" list="photo-angles" maxlength="40" placeholder="Angle, e.g. Front" wire:model.blur="photoLabels.{{ Edit::labelKey($path) }}">
+                                            </div>
+                                            <div class="row" style="gap:2px;flex:none">
+                                                @if ($n > 0)
+                                                    <button type="button" class="btn btn--ghost btn--icon btn--sm" wire:click="makeMainPhoto(@js($path))" aria-label="Make main image" title="Make main image"><x-icon name="star" /></button>
+                                                    <button type="button" class="btn btn--ghost btn--icon btn--sm" wire:click="movePhoto(@js($path), -1)" aria-label="Move earlier" title="Move earlier"><x-icon name="chevron-left" /></button>
+                                                @endif
+                                                @if ($n < count($uploadedPhotos) - 1)
+                                                    <button type="button" class="btn btn--ghost btn--icon btn--sm" wire:click="movePhoto(@js($path), 1)" aria-label="Move later" title="Move later"><x-icon name="chevron-right" /></button>
+                                                @endif
+                                                <button type="button" class="btn btn--ghost btn--icon btn--sm" wire:click="removePhoto(@js($path))" aria-label="Remove image"><x-icon name="trash" /></button>
+                                            </div>
                                         </div>
                                     @endforeach
                                     @foreach ($pending as $i => $f)
                                         <div class="file-item" wire:key="pend-{{ $i }}">
                                             <div class="file-item__thumb">@if ($f->isPreviewable())<img src="{{ \App\Http\Controllers\UploadPreviewController::url($f) }}" alt="">@else<x-icon name="file" />@endif</div>
-                                            <div style="min-width:0;flex:1"><div class="file-item__name">{{ $f->getClientOriginalName() }}</div><div class="file-item__meta">Not saved yet</div></div>
+                                            <div style="min-width:0;flex:1">
+                                                <div class="file-item__name">@if (! $uploadedPhotos && $i === 0)<span class="badge badge--dark">Main</span> @endif{{ $f->getClientOriginalName() }}</div>
+                                                <label class="sr-only" for="pend-label-{{ $i }}">Angle for new image {{ $i + 1 }}</label>
+                                                <input id="pend-label-{{ $i }}" class="input input--sm mt-1" type="text" list="photo-angles" maxlength="40" placeholder="Angle, e.g. Front" wire:model.blur="pendingLabels.{{ $i }}">
+                                                <div class="file-item__meta">Not saved yet</div>
+                                            </div>
                                             <button type="button" class="btn btn--ghost btn--icon btn--sm" wire:click="removePending({{ $i }})" aria-label="Remove image"><x-icon name="trash" /></button>
                                         </div>
                                     @endforeach
                                 </div>
+                                <datalist id="photo-angles">@foreach (Edit::PHOTO_ANGLES as $a)<option value="{{ $a }}"></option>@endforeach</datalist>
                             </div>
                         </div>
                     @endif

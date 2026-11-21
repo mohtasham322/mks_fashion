@@ -59,8 +59,19 @@ class Edit extends Component
 
     public string $newSize = '';
 
+    public const MAX_PHOTOS = 12;
+
+    /** Suggestions for the per-photo angle field (free text is allowed). */
+    public const PHOTO_ANGLES = ['Front', 'Back', 'Side', 'Detail', 'Close-up', 'On model', 'Flat lay', 'Label / tag'];
+
     /** Images picked in this session, stored on save. */
     public array $pending = [];
+
+    /** Angle label per pending upload (same index as $pending). */
+    public array $pendingLabels = [];
+
+    /** Angle label per saved photo: path => label. */
+    public array $photoLabels = [];
 
     public $newUploads = [];
 
@@ -95,6 +106,7 @@ class Edit extends Component
                 'customization' => $product->customization,
             ];
             $this->inv = $product->inventory->mapWithKeys(fn ($l) => [$l->variant_key => (string) $l->qty])->all();
+            $this->photoLabels = self::labelsForForm($product->photo_labels);
         } else {
             $this->p = [
                 'name' => '', 'slug' => '', 'category_id' => Category::ordered()->value('id'), 'status' => 'draft', 'availability' => '',
@@ -206,26 +218,101 @@ class Edit extends Component
 
     public function updatedNewUploads(): void
     {
+        $this->newUploads = array_values(array_filter((array) $this->newUploads));
         $this->validate(['newUploads.*' => ['image', 'max:5120', 'extensions:jpg,jpeg,png,webp']], [
             'newUploads.*.image' => 'Product images must be JPG, PNG or WEBP.',
             'newUploads.*.extensions' => 'Product images must be JPG, PNG or WEBP.',
             'newUploads.*.max' => 'Product images must be 5 MB or smaller.',
         ]);
-        $this->pending = array_merge($this->pending, $this->newUploads);
+
+        $room = self::MAX_PHOTOS - count($this->savedUploads()) - count($this->pending);
+        if ($room <= 0) {
+            $this->newUploads = [];
+            $this->addError('newUploads.0', 'A product can have up to '.self::MAX_PHOTOS.' uploaded images. Remove one to add another.');
+
+            return;
+        }
+        if (count($this->newUploads) > $room) {
+            $this->addError('newUploads.0', 'Only the first '.$room.' image'.($room === 1 ? '' : 's').' were added — a product can have up to '.self::MAX_PHOTOS.'.');
+        }
+
+        // Suggest an angle for each new image in order (Front, Back, Side…) — staff can change it.
+        $used = array_map('strtolower', array_filter(array_merge(array_values($this->photoLabels), $this->pendingLabels), fn ($l) => is_string($l) && $l !== ''));
+        $suggest = array_values(array_filter(self::PHOTO_ANGLES, fn ($a) => ! in_array(strtolower($a), $used, true)));
+
+        foreach (array_slice($this->newUploads, 0, $room) as $n => $file) {
+            $this->pending[] = $file;
+            $this->pendingLabels[] = $suggest[$n] ?? '';
+        }
         $this->newUploads = [];
         $this->dirty = true;
     }
 
     public function removePending(int $i): void
     {
-        unset($this->pending[$i]);
+        unset($this->pending[$i], $this->pendingLabels[$i]);
         $this->pending = array_values($this->pending);
+        $this->pendingLabels = array_values($this->pendingLabels);
     }
 
     public function removePhoto(string $path): void
     {
         $this->p['photos'] = array_values(array_filter($this->p['photos'], fn ($x) => $x !== $path));
+        unset($this->photoLabels[self::labelKey($path)]);
         $this->dirty = true;
+    }
+
+    /** Move a saved upload earlier (-1) or later (+1); the first uploaded photo is the main image. */
+    public function movePhoto(string $path, int $dir): void
+    {
+        $uploads = $this->savedUploads();
+        $i = array_search($path, $uploads, true);
+        $j = $i === false ? false : $i + ($dir < 0 ? -1 : 1);
+        if ($i === false || $j < 0 || $j >= count($uploads)) {
+            return;
+        }
+        [$uploads[$i], $uploads[$j]] = [$uploads[$j], $uploads[$i]];
+        $this->p['photos'] = array_merge($uploads, $this->studioPhotos());
+        $this->dirty = true;
+    }
+
+    public function makeMainPhoto(string $path): void
+    {
+        $uploads = $this->savedUploads();
+        if (! in_array($path, $uploads, true)) {
+            return;
+        }
+        $this->p['photos'] = array_merge([$path], array_values(array_diff($uploads, [$path])), $this->studioPhotos());
+        $this->dirty = true;
+    }
+
+    /** @return list<string> saved uploads ("products/…") in order */
+    private function savedUploads(): array
+    {
+        return array_values(array_filter($this->p['photos'] ?? [], fn ($x) => str_starts_with($x, 'products/')));
+    }
+
+    /** Form key for a photo's label — paths contain "." and "/", which wire:model would treat as nesting. */
+    public static function labelKey(string $path): string
+    {
+        return 'k'.md5($path);
+    }
+
+    /** DB {path: label} → form {labelKey: label}. */
+    private static function labelsForForm(?array $labels): array
+    {
+        $out = [];
+        foreach ($labels ?? [] as $path => $label) {
+            $out[self::labelKey((string) $path)] = (string) $label;
+        }
+
+        return $out;
+    }
+
+    /** @return list<string> ticked stock studio photos */
+    private function studioPhotos(): array
+    {
+        return array_values(array_filter($this->p['photos'] ?? [], fn ($x) => ! str_starts_with($x, 'products/')));
     }
 
     /* ---------------- save ---------------- */
@@ -346,10 +433,19 @@ class Edit extends Component
         $product = DB::transaction(function () use ($d, $options, $customization) {
             $product = $this->productId ? Product::lockForUpdate()->findOrFail($this->productId) : new Product;
 
-            $photos = $d['photos'];
-            foreach ($this->pending as $file) {
-                $photos[] = $file->store('products', 'public');
+            // Order: saved uploads (staff order, first = main image), then new uploads, then stock studio photos.
+            $uploads = $this->savedUploads();
+            $labels = [];
+            foreach ($uploads as $u) {
+                $labels[$u] = $this->photoLabels[self::labelKey($u)] ?? '';
             }
+            foreach (array_values($this->pending) as $i => $file) {
+                $path = $file->store('products', 'public');
+                $uploads[] = $path;
+                $labels[$path] = $this->pendingLabels[$i] ?? '';
+            }
+            $photos = array_merge($uploads, $this->studioPhotos());
+            $labels = array_filter(array_map(fn ($l) => is_string($l) ? mb_substr(trim($l), 0, 40) : '', $labels), fn ($l) => $l !== '');
 
             $product->fill([
                 'category_id' => (int) $d['category_id'],
@@ -371,6 +467,7 @@ class Edit extends Component
                 'limits' => ['min' => (int) $d['limits']['min'], 'bulkFrom' => (int) $d['limits']['bulkFrom']],
                 'specs' => array_values(array_map(fn ($s) => [trim($s[0]), trim($s[1])], $d['specs'])) ?: null,
                 'photos' => array_values(array_unique($photos)) ?: null,
+                'photo_labels' => $labels ?: null,
             ])->save();
 
             $colorIds = Color::whereIn('code', $d['colors'] ?? [])->pluck('id', 'code');
@@ -398,6 +495,8 @@ class Edit extends Component
         });
 
         $this->pending = [];
+        $this->pendingLabels = [];
+        $this->photoLabels = self::labelsForForm($product->photo_labels);
         $this->dirty = false;
 
         if ($isNew) {
@@ -498,7 +597,7 @@ class Edit extends Component
             'sizeChoices' => $sizeChoices,
             'variantRows' => $this->variantRows(),
             'threshold' => (int) setting('store.lowStockThreshold', 5),
-            'uploadedPhotos' => array_values(array_filter($this->p['photos'] ?? [], fn ($x) => str_starts_with($x, 'products/'))),
+            'uploadedPhotos' => $this->savedUploads(),
             'storefrontUrl' => $this->productId ? route('product', Product::whereKey($this->productId)->value('slug')) : null,
             'builderUrl' => $this->productId && $this->p['purchase_type'] === 'custom' ? \App\Support\Links::customize(Product::find($this->productId)) : null,
         ]);

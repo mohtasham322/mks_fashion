@@ -24,7 +24,7 @@
                 @endforeach
                 @foreach ($results['products'] as $p)
                     <a class="search-result" role="option" href="{{ route('product', $p) }}">
-                        <span class="search-result__img"><x-mockup :spec="\App\Support\Mockup::forProduct($p)" /></span>
+                        <span class="search-result__img">@if ($ph = $p->mainPhotoUrl())<img src="{{ $ph }}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">@else<x-mockup :spec="\App\Support\Mockup::forProduct($p)" />@endif</span>
                         <span><span class="search-result__name">{{ $p->name }}</span><br><span class="small muted">{{ $p->category?->name }} · from {{ money($p->from['amount'] ?? 0) }}</span></span>
                     </a>
                 @endforeach

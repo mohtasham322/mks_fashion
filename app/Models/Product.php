@@ -32,6 +32,7 @@ class Product extends Model
             'limits' => 'array',
             'specs' => 'array',
             'photos' => 'array',
+            'photo_labels' => 'array',
         ];
     }
 
@@ -74,6 +75,34 @@ class Product extends Model
     public function isCustomizable(): bool
     {
         return ! empty($this->customization);
+    }
+
+    /** Photos uploaded by staff (storage "products/…"), in display order; the first is the main image. */
+    public function uploadedPhotos(): array
+    {
+        return array_values(array_filter($this->photos ?? [], fn ($p) => is_string($p) && str_starts_with($p, 'products/')));
+    }
+
+    public function photoLabel(string $path): ?string
+    {
+        $label = trim((string) ($this->photo_labels[$path] ?? ''));
+
+        return $label !== '' ? $label : null;
+    }
+
+    /**
+     * Ready-to-wear products with real photos show those instead of the generated mockup.
+     * Custom-print products keep the mockup (it previews the print), with photos after it.
+     */
+    public function usesPhotosOnly(): bool
+    {
+        return $this->purchase_type === PurchaseType::Standard && $this->uploadedPhotos() !== [];
+    }
+
+    /** Main photo URL for cards / search when the product shows photos instead of a mockup. */
+    public function mainPhotoUrl(): ?string
+    {
+        return $this->usesPhotosOnly() ? photo_url($this->uploadedPhotos()[0]) : null;
     }
 
     public function customizationMode(): ?string

@@ -127,13 +127,23 @@ class ProductDetail extends Component
         $qtyForTier = $custom ? 0 : $this->qty;
 
         // ---------- gallery ----------
-        $spec = Mockup::forProduct($p, $this->color);
-        $gallery = [['type' => 'mock', 'svg' => Mockup::render($spec), 'caption' => $garment ? 'Front · '.Mockup::colorName($this->color) : 'Mockup']];
-        if (Mockup::hasBack($spec['kind'])) {
-            $gallery[] = ['type' => 'mock', 'svg' => Mockup::render(array_merge($spec, ['view' => 'back', 'graphic' => null])), 'caption' => 'Back · '.Mockup::colorName($this->color)];
+        // Ready-to-wear with uploaded photos: real photos only (no generated mockup).
+        // Custom print, or no photos yet: mockup front/back first, then any photos.
+        $gallery = [];
+        if (! $p->usesPhotosOnly()) {
+            $spec = Mockup::forProduct($p, $this->color);
+            $gallery[] = ['type' => 'mock', 'svg' => Mockup::render($spec), 'caption' => $garment ? 'Front · '.Mockup::colorName($this->color) : 'Mockup'];
+            if (Mockup::hasBack($spec['kind'])) {
+                $gallery[] = ['type' => 'mock', 'svg' => Mockup::render(array_merge($spec, ['view' => 'back', 'graphic' => null])), 'caption' => 'Back · '.Mockup::colorName($this->color)];
+            }
         }
         foreach ($p->photos ?? [] as $ph) {
-            $gallery[] = ['type' => 'photo', 'src' => photo_url($ph), 'caption' => str_starts_with($ph, 'products/') ? 'Product photo' : 'Studio photo — for illustration'];
+            $uploaded = str_starts_with($ph, 'products/');
+            $gallery[] = [
+                'type' => 'photo',
+                'src' => photo_url($ph),
+                'caption' => $uploaded ? ($p->photoLabel($ph) ?? 'Product photo') : 'Studio photo — for illustration',
+            ];
         }
 
         // ---------- stock ----------

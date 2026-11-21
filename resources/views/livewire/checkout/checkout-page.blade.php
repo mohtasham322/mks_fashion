@@ -104,7 +104,13 @@
                             @foreach ($ready as $i)
                                 @php $m = $i->mockup ?? []; @endphp
                                 <div class="list-row" wire:key="rv-{{ $i->id }}">
-                                    <span class="list-row__thumb">{!! \App\Support\Mockup::render(['kind' => $m['kind'] ?? 'tee', 'color' => $m['color'] ?? 'white', 'graphic' => ! empty($m['art']) ? null : ($m['graphic'] ?? null), 'art' => $m['art'] ?? null]) !!}</span>
+                                    <span class="list-row__thumb">
+                                        @if ($i->order_type === \App\Enums\OrderType::Standard &&($linePhoto = $i->product?->mainPhotoUrl()))
+                                            {!! \App\Support\Mockup::photo($linePhoto) !!}
+                                        @else
+                                            {!! \App\Support\Mockup::render(['kind' => $m['kind'] ?? 'tee', 'color' => $m['color'] ?? 'white', 'graphic' => ! empty($m['art']) ? null : ($m['graphic'] ?? null), 'art' => $m['art'] ?? null]) !!}
+                                        @endif
+                                    </span>
                                     <div class="list-row__main">
                                         <div class="list-row__title">{{ $i->product?->name ?? 'Quoted job' }}</div>
                                         <div class="small muted">{{ LF::summary($i) }}{{ ! empty($i->config['sizes']) ? ' · '.LF::sizesText($i->config['sizes']) : '' }}</div>

@@ -23,7 +23,12 @@
 @endphp
 <article class="cart-item" wire:key="ci-{{ $item->id }}">
     <a class="cart-item__img" href="{{ $href }}" tabindex="-1" aria-hidden="true">
-        {!! \App\Support\Mockup::render(['kind' => $m['kind'] ?? 'tee', 'color' => $m['color'] ?? 'white', 'graphic' => $hasArt ? null : ($m['graphic'] ?? null), 'art' => $m['art'] ?? null, 'label' => $title]) !!}
+        {{-- Ready-to-wear: the product's current main photo; otherwise the mockup (with the customer's artwork). --}}
+        @if ($standard && ($linePhoto = $p?->mainPhotoUrl()))
+            {!! \App\Support\Mockup::photo($linePhoto) !!}
+        @else
+            {!! \App\Support\Mockup::render(['kind' => $m['kind'] ?? 'tee', 'color' => $m['color'] ?? 'white', 'graphic' => $hasArt ? null : ($m['graphic'] ?? null), 'art' => $m['art'] ?? null, 'label' => $title]) !!}
+        @endif
     </a>
     <div style="min-width:0">
         <div class="cart-item__top">

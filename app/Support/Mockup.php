@@ -173,8 +173,13 @@ final class Mockup
     }
 
     /** Mockup stored on an order / quote line ({kind, color, graphic, art}). */
-    public static function forLine(?array $m): string
+    /** Line thumbnail: the snapshotted product photo (ready-to-wear) or the SVG mockup. */
+    public static function forLine(?array $m, ?string $photoUrl = null): string
     {
+        $photoUrl ??= ! empty($m['photo']) && is_string($m['photo']) ? photo_url($m['photo']) : null;
+        if ($photoUrl) {
+            return self::photo($photoUrl);
+        }
         if (! $m) {
             return '';
         }
@@ -185,6 +190,12 @@ final class Mockup
             'graphic' => $m['graphic'] ?? null,
             'art' => $m['art'] ?? null,
         ]);
+    }
+
+    /** Photo thumbnail markup used in place of a mockup (cart, checkout, orders). */
+    public static function photo(string $url, string $alt = ''): string
+    {
+        return '<img class="line-photo" src="'.e($url).'" alt="'.e($alt).'" loading="lazy">';
     }
 
     public static function hasBack(string $kind): bool

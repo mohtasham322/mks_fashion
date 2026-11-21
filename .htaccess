@@ -1,0 +1,27 @@
+# Document root = the project folder (not public/).
+# Every request is served from public/, so .env, vendor/, storage/, config/ etc.
+# can never be downloaded. public/.htaccess then hands non-files to index.php.
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # SSL certificate validation (cPanel AutoSSL / Let's Encrypt) must keep working.
+    RewriteRule ^\.well-known/ - [L]
+
+    # Everything else goes into public/ (URLs with or without the /public/ prefix both work).
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Safety net in case mod_rewrite is ever off: never serve these directly.
+<FilesMatch "^(\.env.*|\.git.*|composer\.(json|lock)|package(-lock)?\.json|artisan|phpunit\.xml|vite\.config\.js|.*\.log|.*\.md|.*\.sql)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>

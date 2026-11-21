@@ -194,7 +194,11 @@ class CartService
             'artwork' => $artwork,
             'artwork_later' => ! empty($payload['artworkLater']) && $product->purchase_type === PurchaseType::Custom,
             'notes' => trim((string) ($payload['notes'] ?? '')) ?: null,
-            'mockup' => ['kind' => $spec['kind'], 'color' => $config['color'] ?? $spec['color'], 'graphic' => $product->graphic ?: $spec['graphic'], 'art' => $artMap],
+            'mockup' => [
+                'kind' => $spec['kind'], 'color' => $config['color'] ?? $spec['color'], 'graphic' => $product->graphic ?: $spec['graphic'], 'art' => $artMap,
+                // Ready-to-wear with real photos: snapshot the main photo (copied onto the order line at checkout).
+                'photo' => $product->usesPhotosOnly() ? $product->uploadedPhotos()[0] : null,
+            ],
         ];
     }
 

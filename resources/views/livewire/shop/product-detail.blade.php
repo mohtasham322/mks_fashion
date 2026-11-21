@@ -10,7 +10,7 @@
                         @if ($g['type'] === 'mock')
                             {!! $g['svg'] !!}
                         @else
-                            <img src="{{ $g['src'] }}" alt="{{ $p->name }} — studio photo">
+                            <img src="{{ $g['src'] }}" alt="{{ $p->name }} — {{ $g['caption'] }}" @if ($i) loading="lazy" @endif>
                         @endif
                         <span class="gallery__caption">{{ $g['caption'] }}</span>
                     </div>
