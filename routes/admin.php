@@ -19,6 +19,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
     Route::middleware(['auth', 'staff'])->group(function () {
         Route::view('/', 'admin.dashboard')->name('dashboard');
+        // Thumbnails for files picked but not yet saved (replaces Livewire's signed preview URL).
+        Route::get('/upload-preview/{token}', \App\Http\Controllers\UploadPreviewController::class)->where('token', '[A-Za-z0-9_-]+')->name('upload-preview');
 
         Route::middleware('can:orders')->group(function () {
             Route::view('/orders', 'admin.orders.index')->name('orders');

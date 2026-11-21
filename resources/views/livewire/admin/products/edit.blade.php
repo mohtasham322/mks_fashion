@@ -147,7 +147,7 @@
                                     @endforeach
                                     @foreach ($pending as $i => $f)
                                         <div class="file-item" wire:key="pend-{{ $i }}">
-                                            <div class="file-item__thumb">@if ($f->isPreviewable())<img src="{{ $f->temporaryUrl() }}" alt="">@else<x-icon name="file" />@endif</div>
+                                            <div class="file-item__thumb">@if ($f->isPreviewable())<img src="{{ \App\Http\Controllers\UploadPreviewController::url($f) }}" alt="">@else<x-icon name="file" />@endif</div>
                                             <div style="min-width:0;flex:1"><div class="file-item__name">{{ $f->getClientOriginalName() }}</div><div class="file-item__meta">Not saved yet</div></div>
                                             <button type="button" class="btn btn--ghost btn--icon btn--sm" wire:click="removePending({{ $i }})" aria-label="Remove image"><x-icon name="trash" /></button>
                                         </div>

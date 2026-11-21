@@ -41,7 +41,7 @@
         @php
             $latest = $review->proofs->last();
             $custPrev = PrivateFiles::previewUrl($review->preview_path ?? $review->file_path);
-            $newPrev = $proof && method_exists($proof, 'isPreviewable') && $proof->isPreviewable() && ! $errors->has('proof') ? $proof->temporaryUrl() : null;
+            $newPrev = $proof && method_exists($proof, 'isPreviewable') && $proof->isPreviewable() && ! $errors->has('proof') ? \App\Http\Controllers\UploadPreviewController::url($proof) : null;
             $proofPrev = $newPrev ?? PrivateFiles::previewUrl($latest?->preview_path);
         @endphp
         <x-admin.modal :title="'Review artwork — '.$review->order?->number" close="close" size="lg" wire:key="rv-{{ $review->id }}">
