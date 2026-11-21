@@ -104,3 +104,25 @@ foreach (['about', 'services', 'faq', 'contact', 'customize', 'bulk-order', 'car
 }
 Route::get('/account.html', fn () => redirect()->route('account', status: 301));
 Route::get('/admin/{page}.html', fn () => redirect()->route('admin.dashboard', status: 301))->where('page', '[a-z-]+');
+
+// TEMPORARY — signed-URL diagnostic for the Livewire preview 401. Staff only. Delete after use.
+// Open /admin/_diag/signed while signed in as staff.
+Route::middleware(['auth', 'staff'])->prefix('admin/_diag')->group(function () {
+    Route::get('/signed', function () {
+        $png = \Illuminate\Support\Facades\URL::temporarySignedRoute('diag.signed.check', now()->addMinutes(10), ['file' => 'test.png'], false);
+        $txt = \Illuminate\Support\Facades\URL::temporarySignedRoute('diag.signed.check', now()->addMinutes(10), ['file' => 'test.txt'], false);
+
+        return response("<p><a href=\"{$png}\">Test .png URL</a></p><p><a href=\"{$txt}\">Test .txt URL</a></p>");
+    });
+    Route::get('/check/{file}', fn (string $file) => response()->json([
+        'file' => $file,
+        'valid_relative_signature' => request()->hasValidRelativeSignature(),
+        'path_seen_by_laravel' => '/'.request()->path(),
+        'QUERY_STRING' => request()->server('QUERY_STRING'),
+        'REQUEST_URI' => request()->server('REQUEST_URI'),
+        'query_params' => request()->query(),
+        'server_time' => now()->timestamp,
+        'server_software' => request()->server('SERVER_SOFTWARE'),
+        'via_cdn' => request()->header('cf-ray') ? 'cloudflare' : (request()->header('via') ?: null),
+    ], 200, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES))->where('file', '.*')->name('diag.signed.check');
+});

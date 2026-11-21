@@ -32,10 +32,14 @@ class ProductDetail extends Component
     /** @var array<string, string> option id => value id */
     public array $options = [];
 
-    public function mount(Product $product, ?string $color = null): void
+    public function mount(Product $product): void
     {
         $this->product = $product->loadMissing(['category', 'colors', 'inventory']);
         $codes = $this->product->colors->pluck('code')->all();
+        // Read ?color= here, not as a prop: a prop is assigned to the typed $color property
+        // before mount(), so a crafted array value (?color[]=x) would throw.
+        $color = request()->query('color');
+        $color = is_string($color) ? $color : null;
         $this->color = $color && in_array($color, $codes, true) ? $color : ($codes[0] ?? null);
         $this->options = PricingService::defaultOptions($this->product);
     }

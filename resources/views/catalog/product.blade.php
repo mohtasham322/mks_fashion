@@ -49,7 +49,7 @@
             $product->category ? [$product->category->name, route('category', $product->category)] : null,
             [$product->name],
         ]))" />
-        <livewire:shop.product-detail :product="$product" :color="request('color')" />
+        <livewire:shop.product-detail :product="$product" />
     </div>
 
     @if ($related->isNotEmpty())

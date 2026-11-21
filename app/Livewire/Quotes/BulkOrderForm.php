@@ -69,8 +69,12 @@ class BulkOrderForm extends Component
 
     public ?array $sent = null;
 
-    public function mount(?string $product = null, ?int $design = null, bool $fromCart = false): void
+    public function mount(?int $design = null, bool $fromCart = false): void
     {
+        // ?product= is read here rather than as a typed prop, so a crafted array value can't throw.
+        $product = request()->query('product');
+        $product = is_string($product) && $product !== '' ? $product : null;
+
         if ($u = Auth::user()) {
             $this->name = $u->name;
             $this->email = $u->email;

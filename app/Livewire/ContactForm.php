@@ -31,15 +31,19 @@ class ContactForm extends Component
 
     public string $sentName = '';
 
-    public function mount(?string $order = null): void
+    public function mount(): void
     {
         if ($user = Auth::user()) {
             $this->name = $user->name;
             $this->email = $user->email;
             $this->phone = (string) $user->phone;
         }
-        if ($order) {
-            $this->order = mb_substr($order, 0, 40);
+
+        // Read ?order= here rather than as a prop: Livewire assigns props to the same-named
+        // typed property before mount(), so a missing (null) or array value would throw.
+        $order = request()->query('order');
+        if (is_string($order) && trim($order) !== '') {
+            $this->order = mb_substr(trim($order), 0, 40);
             $this->topic = 'Existing order';
         }
     }

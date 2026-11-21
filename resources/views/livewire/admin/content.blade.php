@@ -127,5 +127,5 @@
             </aside>
         </div>
     </form>
-    <div x-data x-effect="window.onbeforeunload = $wire.dirty ? (e => { e.preventDefault(); e.returnValue = ''; }) : null"></div>
+    <div x-data x-effect="void (window.onbeforeunload = $wire.dirty ? (e => { e.preventDefault(); e.returnValue = ''; }) : null)"></div>
 </div>

@@ -285,7 +285,7 @@
         </div>
     </form>
     @if ($dirty)
-        <div x-data x-init="window.onbeforeunload = e => { e.preventDefault(); e.returnValue = ''; }" x-on:livewire:navigating.window="window.onbeforeunload = null"></div>
+        <div x-data x-init="void (window.onbeforeunload = e => { e.preventDefault(); e.returnValue = ''; })" x-on:livewire:navigating.window="window.onbeforeunload = null"></div>
     @else
         <div x-data x-init="window.onbeforeunload = null"></div>
     @endif

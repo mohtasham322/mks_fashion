@@ -5,7 +5,7 @@
 
     <section class="section">
         <div class="container cart-layout" style="padding:0">
-            <livewire:contact-form :order="request('order')" />
+            <livewire:contact-form />
 
             <aside aria-label="Contact details">
                 <div class="stack">
