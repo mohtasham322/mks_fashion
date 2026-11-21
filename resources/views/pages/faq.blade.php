@@ -32,7 +32,6 @@
                 </x-empty-state>
             </div>
 
-            <p class="mt-3"><span class="ph-note">Some answers are placeholders for the MKS team to complete (delivery times).</span></p>
         </div>
     </section>
 </x-layouts.app>

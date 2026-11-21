@@ -7,7 +7,7 @@
             return '<li>'.$ic.($href ? '<a href="'.e($href).'">'.e($value).'</a>' : '<span>'.e($value).'</span>').'</li>';
         }
 
-        return '<li>'.$ic.'<span class="ph" title="Placeholder — add in Admin → Settings">'.e($fallback).'</span></li>';
+        return ''; // not set in Admin → Settings: leave the line out
     };
 @endphp
 <footer class="site-footer">

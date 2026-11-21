@@ -9,20 +9,19 @@
 
             <aside aria-label="Contact details">
                 <div class="stack">
+                    {{-- Only details filled in under Admin → Settings are shown. --}}
                     @foreach ([
-                        ['phone', 'Phone / WhatsApp', $contact['phone'] ?? ($contact['whatsapp'] ?? null), 'To be added by the MKS team'],
-                        ['mail', 'Email', $contact['email'] ?? null, 'To be added by the MKS team'],
-                        ['pin', 'Studio', $contact['address'] ?? null, 'Address to be added by the MKS team'],
-                        ['clock', 'Hours', $contact['hours'] ?? null, 'Opening hours to be added'],
-                    ] as [$icon, $label, $value, $fallback])
+                        ['phone', 'Phone / WhatsApp', $contact['phone'] ?? ($contact['whatsapp'] ?? null)],
+                        ['mail', 'Email', $contact['email'] ?? null],
+                        ['pin', 'Studio', $contact['address'] ?? null],
+                        ['clock', 'Hours', $contact['hours'] ?? null],
+                    ] as [$icon, $label, $value])
+                        @continue(blank($value))
                         <div class="contact-card">
                             <span class="icon-ring"><x-icon :name="$icon" /></span>
-                            <div><strong>{{ $label }}</strong><br>
-                                @if ($value)<span>{{ $value }}</span>@else<span class="ph">{{ $fallback }}</span>@endif
-                            </div>
+                            <div><strong>{{ $label }}</strong><br><span>{{ $value }}</span></div>
                         </div>
                     @endforeach
-                    <div class="map-ph"><div><x-icon name="pin" class="icon--lg" /><br><strong>Map placeholder</strong><br><span class="small">Embed a map here once the studio address is confirmed.</span></div></div>
                 </div>
             </aside>
         </div>

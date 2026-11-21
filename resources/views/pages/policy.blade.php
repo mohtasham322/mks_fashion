@@ -12,7 +12,7 @@
             </ul>
         </nav>
         <article class="prose">
-            <p class="ph-note"><x-icon name="edit" class="icon--sm" />Page template — bracketed text is a placeholder for the MKS team. Last updated: {{ $page->updated_at?->format('j M Y') }}</p>
+            @if ($page->updated_at)<p class="small muted">Last updated: {{ $page->updated_at->format('j M Y') }}</p>@endif
             {{-- Body is trusted HTML written by staff in the admin --}}
             {!! $page->body !!}
         </article>

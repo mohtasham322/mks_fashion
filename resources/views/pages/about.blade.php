@@ -8,7 +8,6 @@
             <div>
                 <p class="eyebrow">Our story</p>
                 <h2>Your design. Your style. <span class="accent">We print it.</span></h2>
-                <p class="ph-note mb-2"><x-icon name="edit" class="icon--sm" />Template copy — the MKS team should replace this with their own story, founding year and location.</p>
                 <p>MKS Fashion started with a simple idea: anyone should be able to turn an idea into a finished, great-looking print — whether that is one shirt for a birthday or hundreds for a race day.</p>
                 <p>Today we print custom T-shirts, hoodies and polos, and produce DTF transfers for people who press their own garments.</p>
                 <p>Every custom job is checked by a real person before it goes to print, and you approve a proof first. That is what “quality is our first priority” means to us.</p>
