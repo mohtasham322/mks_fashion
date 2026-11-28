@@ -1,21 +1,52 @@
-# Document root = the project folder (not public/).
-# Every request is served from public/, so .env, vendor/, storage/, config/ etc.
-# can never be downloaded. public/.htaccess then hands non-files to index.php.
-
-Options -Indexes
+# Live server: the document root is the project folder (not public/).
+# public/index.php and this file were copied to the project root; assets and uploads are
+# served from /public/... (ASSET_URL / PUBLIC_STORAGE_URL in .env).
+# Laravel's own public/.htaccess rules are kept below, plus protection for everything
+# that must never be downloadable from the project root.
 
 <IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
     RewriteEngine On
 
     # SSL certificate validation (cPanel AutoSSL / Let's Encrypt) must keep working.
     RewriteRule ^\.well-known/ - [L]
 
-    # Everything else goes into public/ (URLs with or without the /public/ prefix both work).
-    RewriteCond %{REQUEST_URI} !^/public/
-    RewriteRule ^(.*)$ public/$1 [L]
+    # One address for the whole site: www.mksfashion.com → https://mksfashion.com (301).
+    # Must match APP_URL / ASSET_URL / PUBLIC_STORAGE_URL; a page on the other host can't load the scripts (CORS).
+    RewriteCond %{HTTP_HOST} ^www\.mksfashion\.com$ [NC]
+    RewriteRule ^(.*)$ https://mksfashion.com/$1 [R=301,L]
+
+    # Never serve the application itself: hidden files (.env, .git…), source folders and
+    # project files. Only public/ (assets, build, storage link) and index.php are web-facing.
+    RewriteRule (^|/)\. - [F,L]
+    RewriteRule ^(app|bootstrap|config|database|lang|resources|routes|storage|tests|vendor|node_modules|frontend|laravel)(/|$) - [F,L]
+    RewriteRule ^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|vite\.config\.js|[^/]+\.(md|log|sql|zip|bak))$ - [F,L]
+
+    # ---- Laravel defaults (same as public/.htaccess) ----
+
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Handle X-XSRF-Token Header
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
 </IfModule>
 
-# Safety net in case mod_rewrite is ever off: never serve these directly.
+# Safety net if mod_rewrite is ever unavailable: still refuse secrets and project files.
 <FilesMatch "^(\.env.*|\.git.*|composer\.(json|lock)|package(-lock)?\.json|artisan|phpunit\.xml|vite\.config\.js|.*\.log|.*\.md|.*\.sql)$">
     <IfModule mod_authz_core.c>
         Require all denied
