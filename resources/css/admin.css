@@ -104,6 +104,18 @@ a.kpi:hover { border-color: var(--teal-700); transform: translateY(-2px); color:
 .a-table tr.is-muted td { opacity: .6; }
 .a-table input.input--sm, .a-table select.select--sm { min-height: 34px; }
 .stock-input { width: 76px; text-align: center; }
+/* Bulk "set stock to N for …" bar above the stock table */
+.bulk-stock { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-bottom: 4px; }
+.bulk-stock .stock-input { width: 110px; }
+/* Product colours (Variants tab): chosen colours + "Add colour" picker */
+.color-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.color-item { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 6px; border: 1px solid var(--line, #e6dccd); border-radius: 999px; background: #fff; }
+.color-item__chip { width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); flex: none; }
+.color-item__name { font-weight: 600; font-size: .9rem; padding-right: 2px; }
+.color-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.color-add .input { flex: 1 1 180px; max-width: 260px; }
+.color-add__picker { position: relative; width: 44px; height: 38px; flex: none; cursor: pointer; }
+.color-add__picker input[type="color"] { width: 100%; height: 100%; padding: 2px; border: 1px solid var(--line, #e6dccd); border-radius: 8px; background: #fff; cursor: pointer; }
 .stock-input.low { border-color: #e2b25a; background: var(--warn-bg); }
 .stock-input.out { border-color: #e7a19a; background: var(--danger-bg); }
 @media (max-width: 760px) {

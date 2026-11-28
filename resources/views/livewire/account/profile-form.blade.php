@@ -23,11 +23,11 @@
         <h2 class="h4">{{ auth()->user()->password ? 'Change password' : 'Set a password' }}</h2>
         <form wire:submit="changePassword" novalidate>
             @if (auth()->user()->password)
-                <div class="field @error('currentPassword') is-invalid @enderror"><label class="label" for="pw-cur">Current password</label><input class="input" id="pw-cur" type="password" wire:model="currentPassword" autocomplete="current-password">@error('currentPassword')<p class="error-msg">{{ $message }}</p>@enderror</div>
+                <div class="field @error('currentPassword') is-invalid @enderror"><label class="label" for="pw-cur">Current password</label><x-password-input id="pw-cur" model="currentPassword" autocomplete="current-password" />@error('currentPassword')<p class="error-msg">{{ $message }}</p>@enderror</div>
             @endif
             <div class="field-row">
-                <div class="field @error('newPassword') is-invalid @enderror"><label class="label" for="pw-new">New password</label><input class="input" id="pw-new" type="password" wire:model="newPassword" autocomplete="new-password">@error('newPassword')<p class="error-msg">{{ $message }}</p>@enderror<p class="help">At least 8 characters.</p></div>
-                <div class="field"><label class="label" for="pw-new2">Confirm new password</label><input class="input" id="pw-new2" type="password" wire:model="newPassword_confirmation" autocomplete="new-password"></div>
+                <div class="field @error('newPassword') is-invalid @enderror"><label class="label" for="pw-new">New password</label><x-password-input id="pw-new" model="newPassword" autocomplete="new-password" />@error('newPassword')<p class="error-msg">{{ $message }}</p>@enderror<p class="help">At least 8 characters.</p></div>
+                <div class="field"><label class="label" for="pw-new2">Confirm new password</label><x-password-input id="pw-new2" model="newPassword_confirmation" autocomplete="new-password" /></div>
             </div>
             <div class="row mt-2"><button type="submit" class="btn btn--outline" wire:loading.attr="disabled" wire:target="changePassword">Update password</button></div>
         </form>

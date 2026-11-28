@@ -6,7 +6,8 @@
     </div>
     <div class="field @error('password') is-invalid @enderror">
         <label class="label" for="lg-pass">Password</label>
-        <input class="input" id="lg-pass" type="password" wire:model="password" autocomplete="current-password" @error('password') aria-invalid="true" @enderror>
+        <x-password-input id="lg-pass" model="password" autocomplete="current-password"
+            :aria-invalid="$errors->has('password') ? 'true' : null" />
         @error('password')<p class="error-msg">{{ $message }}</p>@enderror
     </div>
     <label class="check mt-2"><input type="checkbox" wire:model="remember"><span>Keep me signed in on this device</span></label>

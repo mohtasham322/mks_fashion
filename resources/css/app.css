@@ -249,6 +249,16 @@ button { cursor: pointer; }
 .input-addon { position: relative; }
 .input-addon .icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .input-addon .input { padding-left: 42px; }
+/* Password with show/hide eye (components/password-input) */
+.password-field { position: relative; }
+.password-field .input { padding-right: 52px; width: 100%; }
+.password-field__toggle { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); width: 44px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; }
+.password-field__toggle:hover { color: var(--teal-900); }
+.password-field__toggle:focus-visible { outline: 2px solid var(--teal-600); outline-offset: -2px; }
+.password-field__toggle > span { display: grid; place-items: center; }
+.password-field__toggle > span[hidden] { display: none; }
+/* Hide the browser's own reveal button (Edge) so there is only one eye */
+.password-field input::-ms-reveal, .password-field input::-ms-clear { display: none; }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { padding: 0; }
 

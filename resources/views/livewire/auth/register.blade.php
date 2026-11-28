@@ -20,13 +20,14 @@
     <div class="field-row">
         <div class="field @error('password') is-invalid @enderror">
             <label class="label" for="rg-pass">Password <span class="req">*</span></label>
-            <input class="input" id="rg-pass" type="password" wire:model="password" autocomplete="new-password" @error('password') aria-invalid="true" @enderror>
+            <x-password-input id="rg-pass" model="password" autocomplete="new-password"
+                :aria-invalid="$errors->has('password') ? 'true' : null" />
             @error('password')<p class="error-msg">{{ $message }}</p>@enderror
             <p class="help">At least 8 characters.</p>
         </div>
         <div class="field">
             <label class="label" for="rg-pass2">Confirm password <span class="req">*</span></label>
-            <input class="input" id="rg-pass2" type="password" wire:model="password_confirmation" autocomplete="new-password">
+            <x-password-input id="rg-pass2" model="password_confirmation" autocomplete="new-password" />
         </div>
     </div>
     <label class="check mt-2"><input type="checkbox" wire:model="marketing"><span>Send me occasional offers and new designs (optional)</span></label>

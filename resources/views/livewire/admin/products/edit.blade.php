@@ -67,12 +67,43 @@
                             </div>
                         </fieldset>
                         <fieldset class="mt-3 @error('p.colors') is-invalid @enderror"><legend class="label mb-1">Colours</legend>
-                            <div class="swatches">
-                                @foreach ($palette as $c)
-                                    <label class="swatch" title="{{ $c->name }}"><input type="checkbox" value="{{ $c->code }}" wire:model.live="p.colors" aria-label="{{ $c->name }}"><span class="swatch__chip" style="background:{{ $c->hex }}"></span></label>
-                                @endforeach
-                            </div>
-                            <p class="help">{{ count($p['colors']) }} selected: {{ collect($p['colors'])->map(fn ($c) => Mockup::colorName($c))->implode(', ') ?: 'none' }}. The first colour is used for mockups.</p>
+                            @if ($p['colors'])
+                                <ul class="color-list" aria-label="Colours for this product">
+                                    @foreach ($p['colors'] as $ci => $c)
+                                        @php $cName = Mockup::colorName($c); @endphp
+                                        <li class="color-item" wire:key="col-{{ $c }}">
+                                            <span class="color-item__chip" style="background:{{ Mockup::hex($c) }}" aria-hidden="true"></span>
+                                            <span class="color-item__name">{{ $cName }}</span>
+                                            @if ($ci === 0)
+                                                <span class="badge badge--dark">Main</span>
+                                            @else
+                                                <button type="button" class="btn btn--ghost btn--icon btn--sm" wire:click="makeMainColor(@js($c))" title="Make main colour" aria-label="Make {{ $cName }} the main colour"><x-icon name="star" class="icon--sm" /></button>
+                                            @endif
+                                            <button type="button" class="btn btn--ghost btn--icon btn--sm" wire:click="removeColor(@js($c))" title="Remove" aria-label="Remove {{ $cName }}"><x-icon name="x" class="icon--sm" /></button>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            @else
+                                <p class="muted small mb-0">No colours yet.</p>
+                            @endif
+
+                            @if ($addingColor)
+                                <div class="color-add mt-2" wire:key="color-add">
+                                    <label class="color-add__picker" title="Pick a colour">
+                                        <span class="sr-only">Colour</span>
+                                        <input type="color" wire:model="newColor.hex">
+                                    </label>
+                                    <label class="sr-only" for="nc-name">Colour name</label>
+                                    <input class="input input--sm" id="nc-name" maxlength="40" placeholder="Colour name, e.g. Navy" wire:model="newColor.name" wire:keydown.enter.prevent="addColor" x-init="$el.focus()">
+                                    <button type="button" class="btn btn--dark btn--sm" wire:click="addColor" wire:loading.attr="disabled" wire:target="addColor">Add</button>
+                                    <button type="button" class="btn btn--ghost btn--sm" wire:click="cancelAddColor">Cancel</button>
+                                </div>
+                                @error('newColor.name')<p class="error-msg">{{ $message }}</p>@enderror
+                                @error('newColor.hex')<p class="error-msg">{{ $message }}</p>@enderror
+                            @else
+                                <button type="button" class="btn btn--outline btn--sm mt-2" wire:click="startAddColor"><x-icon name="plus" class="icon--sm" />Add colour</button>
+                            @endif
+                            <p class="help">Pick any shade and give it the name customers will see. The main colour is used for mockups and is selected first on the storefront.</p>
                             @error('p.colors')<p class="error-msg">{{ $message }}</p>@enderror
                         </fieldset>
                         @if ($garment)
@@ -184,6 +215,31 @@
                     @if ($tab === 'inventory')
                         <p class="help">{{ $custom ? 'For custom products, track blank garment/material stock.' : 'Units available to sell.' }} Low stock at ≤ {{ $threshold }} (set in Settings). Leave empty for “not tracked”.</p>
                         @php $cls = fn ($k) => ($inv[$k] ?? '') === '' ? '' : ((int) $inv[$k] === 0 ? ' out' : ((int) $inv[$k] <= $threshold ? ' low' : '')); @endphp
+                        @if ($variantRows)
+                            <div class="bulk-stock">
+                                <div class="field mb-0">
+                                    <label class="label small" for="bulk-qty">Set stock to</label>
+                                    <input class="input input--sm stock-input" id="bulk-qty" type="number" min="0" inputmode="numeric" placeholder="e.g. 20" wire:model="bulkQty" wire:keydown.enter.prevent="applyStock">
+                                </div>
+                                @if ($garment)
+                                    <div class="field mb-0">
+                                        <label class="label small" for="bulk-scope">For</label>
+                                        <select class="select select--sm" id="bulk-scope" wire:model="bulkScope">
+                                            <option value="all">All colours &amp; sizes</option>
+                                            <optgroup label="One colour (all sizes)">
+                                                @foreach ($p['colors'] as $c)<option value="color:{{ $c }}">{{ Mockup::colorName($c) }}</option>@endforeach
+                                            </optgroup>
+                                            <optgroup label="One size (all colours)">
+                                                @foreach ($p['sizes'] as $s)<option value="size:{{ $s }}">{{ $s }}</option>@endforeach
+                                            </optgroup>
+                                        </select>
+                                    </div>
+                                @endif
+                                <button type="button" class="btn btn--outline btn--sm" wire:click="applyStock" wire:loading.attr="disabled" wire:target="applyStock">Apply</button>
+                            </div>
+                            @error('bulkQty')<p class="error-msg">{{ $message }}</p>@enderror
+                            <p class="help mt-1 mb-2">Fills the boxes below in one go — you can still change single boxes afterwards. Leave “Set stock to” empty and apply to clear (not tracked).</p>
+                        @endif
                         @if ($garment)
                             @if (! $p['colors'] || ! $p['sizes'])
                                 <p class="alert alert--warn"><x-icon name="info" />Choose colours and sizes first (Variants tab).</p>

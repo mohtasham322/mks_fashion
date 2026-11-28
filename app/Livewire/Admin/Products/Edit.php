@@ -61,6 +61,18 @@ class Edit extends Component
 
     public const MAX_PHOTOS = 12;
 
+    public const MAX_COLORS = 30;
+
+    /** "Add colour" form (Variants tab). */
+    public bool $addingColor = false;
+
+    public array $newColor = ['name' => '', 'hex' => '#1f3a5f'];
+
+    /** Bulk stock box (Inventory tab): quantity + scope ("all", "color:<code>", "size:<size>"). */
+    public string $bulkQty = '';
+
+    public string $bulkScope = 'all';
+
     /** Suggestions for the per-photo angle field (free text is allowed). */
     public const PHOTO_ANGLES = ['Front', 'Back', 'Side', 'Detail', 'Close-up', 'On model', 'Flat lay', 'Label / tag'];
 
@@ -112,7 +124,7 @@ class Edit extends Component
                 'name' => '', 'slug' => '', 'category_id' => Category::ordered()->value('id'), 'status' => 'draft', 'availability' => '',
                 'purchase_type' => 'custom', 'pricing_model' => 'garment', 'base_price' => 0, 'tier_set' => 'apparel', 'featured' => false,
                 'summary' => '', 'description' => '', 'badges' => '', 'limits' => ['min' => 1, 'bulkFrom' => 12],
-                'colors' => ['white', 'black'], 'sizes' => ['S', 'M', 'L', 'XL'], 'options' => [], 'specs' => [], 'photos' => [],
+                'colors' => [], 'sizes' => ['S', 'M', 'L', 'XL'], 'options' => [], 'specs' => [], 'photos' => [],
                 'customization' => ['mode' => 'garment', 'mockup' => 'tee', 'areas' => ['front', 'back'], 'methods' => ['dtf']],
             ];
         }
@@ -129,9 +141,135 @@ class Edit extends Component
 
     public function updated($name): void
     {
-        if ($name !== 'tab' && $name !== 'newSize' && $name !== 'newUploads') {
+        // Helper inputs (new size/colour form, bulk stock box) don't change the product until applied.
+        $helpers = ['tab', 'newSize', 'newUploads', 'addingColor', 'bulkQty', 'bulkScope'];
+        if (! in_array($name, $helpers, true) && ! str_starts_with($name, 'newColor')) {
             $this->dirty = true;
         }
+    }
+
+    /* ---------------- colours ---------------- */
+
+    public function startAddColor(): void
+    {
+        $this->resetErrorBag(['newColor.name', 'newColor.hex']);
+        $this->newColor['name'] = '';
+        $this->addingColor = true;
+    }
+
+    public function cancelAddColor(): void
+    {
+        $this->resetErrorBag(['newColor.name', 'newColor.hex']);
+        $this->addingColor = false;
+    }
+
+    /** "Add colour": name + colour picker. Saved to the shared colours table (variant keys use its code). */
+    public function addColor(): void
+    {
+        $this->resetErrorBag(['newColor.name', 'newColor.hex']);
+        $name = trim(preg_replace('/\s+/', ' ', (string) ($this->newColor['name'] ?? '')));
+        $hex = strtolower(trim((string) ($this->newColor['hex'] ?? '')));
+
+        if ($name === '' || mb_strlen($name) > 40) {
+            $this->addError('newColor.name', 'Enter a colour name (up to 40 characters), e.g. Navy.');
+
+            return;
+        }
+        if (! preg_match('/^#[0-9a-f]{6}$/', $hex)) {
+            $this->addError('newColor.hex', 'Pick a colour.');
+
+            return;
+        }
+        if (count($this->p['colors'] ?? []) >= self::MAX_COLORS) {
+            $this->addError('newColor.name', 'A product can have up to '.self::MAX_COLORS.' colours.');
+
+            return;
+        }
+
+        $color = self::findOrCreateColor($name, $hex);
+        if (in_array($color->code, $this->p['colors'] ?? [], true)) {
+            $this->addError('newColor.name', '“'.$color->name.'” is already added.');
+
+            return;
+        }
+
+        $this->p['colors'][] = $color->code;
+        $this->newColor['name'] = '';
+        $this->addingColor = false;
+        $this->dirty = true;
+    }
+
+    public function removeColor(string $code): void
+    {
+        $this->p['colors'] = array_values(array_filter($this->p['colors'] ?? [], fn ($c) => $c !== $code));
+        $this->dirty = true;
+    }
+
+    /** The first colour is the main one (mockups, default selection on the storefront). */
+    public function makeMainColor(string $code): void
+    {
+        if (in_array($code, $this->p['colors'] ?? [], true)) {
+            $this->p['colors'] = array_values(array_merge([$code], array_diff($this->p['colors'], [$code])));
+            $this->dirty = true;
+        }
+    }
+
+    /** Reuse an identical colour (same name and shade); otherwise create one with a unique code. */
+    private static function findOrCreateColor(string $name, string $hex): Color
+    {
+        $existing = Color::query()
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+            ->whereRaw('LOWER(hex) = ?', [$hex])
+            ->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        $base = Str::limit(Str::slug($name) ?: 'colour', 40, '');
+        $code = $base;
+        for ($n = 2; Color::where('code', $code)->exists(); $n++) {
+            $code = $base.'-'.$n;
+        }
+
+        return Color::create(['code' => $code, 'name' => $name, 'hex' => $hex, 'sort' => (int) Color::max('sort') + 1]);
+    }
+
+    /* ---------------- stock ---------------- */
+
+    /** "Set stock to N for all / one colour / one size". Empty = clear (not tracked). */
+    public function applyStock(): void
+    {
+        $this->resetErrorBag('bulkQty');
+        $v = trim((string) $this->bulkQty);
+        if ($v !== '' && (! ctype_digit($v) || (int) $v > 1000000)) {
+            $this->addError('bulkQty', 'Enter a whole number, 0 or more — or leave it empty to clear.');
+
+            return;
+        }
+
+        $scope = (string) $this->bulkScope;
+        $n = 0;
+        foreach (array_keys($this->variantRows()) as $key) {
+            [$c, $s] = array_pad(explode('|', (string) $key, 2), 2, null);
+            $match = match (true) {
+                $scope === 'all' => true,
+                str_starts_with($scope, 'color:') => $c === substr($scope, 6) && $s !== null,
+                str_starts_with($scope, 'size:') => $s === substr($scope, 5),
+                default => false,
+            };
+            if ($match) {
+                $this->inv[$key] = $v === '' ? '' : (string) (int) $v;
+                $n++;
+            }
+        }
+
+        if (! $n) {
+            $this->addError('bulkQty', 'Nothing to update — check the colours and sizes in the Variants tab.');
+
+            return;
+        }
+        $this->dirty = true;
+        $this->toast($v === '' ? 'Stock cleared for '.$n.' variant'.($n === 1 ? '' : 's').'.' : 'Stock set to '.(int) $v.' for '.$n.' variant'.($n === 1 ? '' : 's').'. Save to apply.');
     }
 
     public function updatedP($value, $key): void
@@ -365,8 +503,8 @@ class Edit extends Component
             'p.name.required' => 'Product name is required.',
             'p.slug.regex' => 'Use lowercase letters, numbers and dashes in the URL slug.',
             'p.base_price.*' => 'Base price must be 0 or more.',
-            'p.colors.required' => 'Choose at least one colour.',
-            'p.colors.min' => 'Choose at least one colour.',
+            'p.colors.required' => 'Add at least one colour.',
+            'p.colors.min' => 'Add at least one colour.',
             'p.sizes.required' => 'Choose at least one size.',
             'p.sizes.min' => 'Choose at least one size.',
             'p.limits.min.*' => 'Minimum order must be at least 1.',
@@ -589,7 +727,6 @@ class Edit extends Component
 
         return view('livewire.admin.products.edit', [
             'categories' => Category::ordered()->get(['id', 'name']),
-            'palette' => Color::orderBy('sort')->get(),
             'rules' => $rules,
             'draft' => $draft,
             'from' => $from,
