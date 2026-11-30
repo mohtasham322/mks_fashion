@@ -125,17 +125,22 @@ class CatalogQuery
         ];
     }
 
-    /** Products in the order of the given slugs (home "featured"), falling back to featured flags. */
+    /**
+     * Home "Featured" section: products hand-picked in Admin → Homepage content come first (in that order),
+     * then every active product with the "Featured" box ticked (newest first) fills the remaining places.
+     * Previously the flag was only used when the hand-picked list matched nothing, so newly featured
+     * products never appeared while the seeded list still had a valid product.
+     */
     public function bySlugs(array $slugs, int $limit = 8): Collection
     {
         $bySlug = $this->all()->keyBy('slug');
-        $list = collect($slugs)->map(fn ($s) => $bySlug->get($s))->filter()->values();
+        $picked = collect($slugs)->map(fn ($s) => $bySlug->get($s))->filter()->values();
 
-        if ($list->isEmpty()) {
-            $list = $this->sort($this->all()->where('featured', true), 'featured')->values();
-        }
+        $flagged = $this->sort($this->all()->where('featured', true), 'featured')
+            ->reject(fn (Product $p) => $picked->contains('id', $p->id))
+            ->values();
 
-        return $list->take($limit);
+        return $picked->concat($flagged)->take($limit)->values();
     }
 
     /** Same category scores 2, same purchase type scores 1 (api.catalog.related). */

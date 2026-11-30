@@ -24,6 +24,7 @@ class Product extends Model
             'pricing_model' => PricingModel::class,
             'status' => CatalogStatus::class,
             'base_price' => 'decimal:2',
+            'compare_at_price' => 'decimal:2',
             'featured' => 'boolean',
             'badges' => 'array',
             'sizes' => 'array',
@@ -75,6 +76,34 @@ class Product extends Model
     public function isCustomizable(): bool
     {
         return ! empty($this->customization);
+    }
+
+    /* ---------------- Discount ---------------- */
+
+    /** On sale when an original (compare-at) price higher than the selling price is set. */
+    public function onSale(): bool
+    {
+        return $this->compare_at_price !== null && (float) $this->compare_at_price > (float) $this->base_price;
+    }
+
+    /** Copy priced at the original price — run through PricingService to get the matching "was" price. */
+    public function atOriginalPrice(): static
+    {
+        $copy = clone $this;
+        $copy->base_price = $this->compare_at_price;
+
+        return $copy;
+    }
+
+    /** Whole-number % saved between a was and now amount (null when there's no saving). */
+    public static function percentOff(?float $was, ?float $now): ?int
+    {
+        if (! $was || $now === null || $was <= $now) {
+            return null;
+        }
+        $pct = (int) round(($was - $now) / $was * 100);
+
+        return $pct >= 1 ? $pct : null;
     }
 
     /** Photos uploaded by staff (storage "products/…"), in display order; the first is the main image. */

@@ -106,7 +106,7 @@ class Edit extends Component
                 'name' => $product->name, 'slug' => $product->slug, 'category_id' => $product->category_id,
                 'status' => $product->status->value, 'availability' => (string) $product->availability,
                 'purchase_type' => $product->purchase_type->value, 'pricing_model' => $product->pricing_model->value,
-                'base_price' => (float) $product->base_price, 'tier_set' => (string) $product->tier_set,
+                'base_price' => (float) ($product->onSale() ? $product->compare_at_price : $product->base_price), 'sale_price' => $product->onSale() ? (string) (float) $product->base_price : '', 'tier_set' => (string) $product->tier_set,
                 'featured' => (bool) $product->featured, 'summary' => (string) $product->summary,
                 'description' => (string) $product->description, 'badges' => implode(', ', $product->badges ?? []),
                 'limits' => ['min' => (int) ($product->limits['min'] ?? 1), 'bulkFrom' => (int) ($product->limits['bulkFrom'] ?? 12)],
@@ -122,7 +122,7 @@ class Edit extends Component
         } else {
             $this->p = [
                 'name' => '', 'slug' => '', 'category_id' => Category::ordered()->value('id'), 'status' => 'draft', 'availability' => '',
-                'purchase_type' => 'custom', 'pricing_model' => 'garment', 'base_price' => 0, 'tier_set' => 'apparel', 'featured' => false,
+                'purchase_type' => 'custom', 'pricing_model' => 'garment', 'base_price' => 0, 'sale_price' => '', 'tier_set' => 'apparel', 'featured' => false,
                 'summary' => '', 'description' => '', 'badges' => '', 'limits' => ['min' => 1, 'bulkFrom' => 12],
                 'colors' => [], 'sizes' => ['S', 'M', 'L', 'XL'], 'options' => [], 'specs' => [], 'photos' => [],
                 'customization' => ['mode' => 'garment', 'mockup' => 'tee', 'areas' => ['front', 'back'], 'methods' => ['dtf']],
@@ -430,6 +430,21 @@ class Edit extends Component
         return array_values(array_filter($this->p['photos'] ?? [], fn ($x) => str_starts_with($x, 'products/')));
     }
 
+    /**
+     * Form "Price" + optional "Discounted price" → columns. With a discount, customers pay the discounted
+     * price (base_price, used by pricing/cart/orders) and the price is kept as compare_at_price (crossed out).
+     */
+    private static function priceFields(array $d): array
+    {
+        $price = (float) ($d['base_price'] ?: 0);
+        $sale = $d['sale_price'] ?? '';
+        if ($sale !== '' && $sale !== null && is_numeric($sale) && (float) $sale < $price) {
+            return ['base_price' => (float) $sale, 'compare_at_price' => $price];
+        }
+
+        return ['base_price' => $price, 'compare_at_price' => null];
+    }
+
     /** Form key for a photo's label — paths contain "." and "/", which wire:model would treat as nesting. */
     public static function labelKey(string $path): string
     {
@@ -491,6 +506,8 @@ class Edit extends Component
             'p.purchase_type' => ['required', Rule::enum(PurchaseType::class)],
             'p.pricing_model' => ['required', Rule::enum(PricingModel::class)],
             'p.base_price' => ['required', 'numeric', 'min:0', 'max:9999999'],
+            // Optional discount: must be below the price; saved as base_price with the price kept as compare_at_price.
+            'p.sale_price' => ['nullable', 'numeric', 'min:0', 'lt:p.base_price'],
             'p.tier_set' => ['nullable', Rule::in($tierSets)],
             'p.summary' => ['nullable', 'string', 'max:500'],
             'p.description' => ['nullable', 'string', 'max:10000'],
@@ -523,7 +540,9 @@ class Edit extends Component
         return [
             'p.name.required' => 'Product name is required.',
             'p.slug.regex' => 'Use lowercase letters, numbers and dashes in the URL slug.',
-            'p.base_price.*' => 'Base price must be 0 or more.',
+            'p.base_price.*' => 'Price must be 0 or more.',
+            'p.sale_price.lt' => 'The discounted price must be lower than the price.',
+            'p.sale_price.*' => 'Discounted price must be a number, 0 or more — or leave it empty for no discount.',
             'p.colors.required' => 'Add at least one colour.',
             'p.colors.min' => 'Add at least one colour.',
             'p.sizes.required' => 'Choose at least one size.',
@@ -543,7 +562,7 @@ class Edit extends Component
     {
         return match (true) {
             str_starts_with($key, 'p.colors'), str_starts_with($key, 'p.sizes'), str_starts_with($key, 'p.options'), $key === 'p.pricing_model' => 'variants',
-            str_starts_with($key, 'p.base_price'), str_starts_with($key, 'p.tier_set'), str_starts_with($key, 'p.specs') => 'pricing',
+            str_starts_with($key, 'p.base_price'), str_starts_with($key, 'p.sale_price'), str_starts_with($key, 'p.tier_set'), str_starts_with($key, 'p.specs') => 'pricing',
             str_starts_with($key, 'p.customization') => 'custom',
             str_starts_with($key, 'inv') => 'inventory',
             str_starts_with($key, 'pending') => 'images',
@@ -612,7 +631,7 @@ class Edit extends Component
                 'name' => trim($d['name']),
                 'purchase_type' => $d['purchase_type'],
                 'pricing_model' => $d['pricing_model'],
-                'base_price' => (float) $d['base_price'],
+                ...self::priceFields($d),
                 'tier_set' => $d['tier_set'] ?: null,
                 'status' => $d['status'],
                 'featured' => (bool) $d['featured'],
@@ -705,7 +724,7 @@ class Edit extends Component
             'name' => $d['name'] ?: 'Untitled product',
             'purchase_type' => $d['purchase_type'],
             'pricing_model' => $d['pricing_model'],
-            'base_price' => (float) ($d['base_price'] ?: 0),
+            ...self::priceFields($d),
             'tier_set' => $d['tier_set'] ?: null,
             'status' => $d['status'],
             'sizes' => $d['sizes'] ?? [],

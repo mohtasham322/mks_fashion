@@ -136,10 +136,16 @@ class PricingService
             $minDelta += (float) min(array_map(fn ($v) => $v['priceDelta'] ?? 0, $opt['values']));
         }
 
+        $amount = (float) $product->base_price + $minDelta;
+        // Discount: the original (crossed-out) price and the % off, for cards and search.
+        $was = $product->onSale() ? (float) $product->compare_at_price + $minDelta : null;
+
         return [
-            'amount' => (float) $product->base_price + $minDelta,
+            'amount' => $amount,
             'unit' => $mode === 'garment' ? 'blank, before print' : 'each',
             'short' => null,
+            'was' => $was,
+            'off' => Product::percentOff($was, $amount),
         ];
     }
 

@@ -286,8 +286,25 @@
 
                     {{-- ================= Pricing ================= --}}
                     @if ($tab === 'pricing')
+                        @php
+                            $priceIn = (float) ($p['base_price'] ?: 0);
+                            $saleIn = ($p['sale_price'] ?? '') !== '' && is_numeric($p['sale_price']) ? (float) $p['sale_price'] : null;
+                            $offIn = \App\Models\Product::percentOff($priceIn, $saleIn);
+                        @endphp
                         <div class="field-row">
-                            <div class="field @error('p.base_price') is-invalid @enderror"><label class="label" for="pe-base">Base price per unit ({{ $cur }})</label><input class="input" type="number" min="0" step="any" id="pe-base" wire:model.live.debounce.400ms="p.base_price"><p class="help">Garment price before print for custom products.</p>@error('p.base_price')<p class="error-msg">{{ $message }}</p>@enderror</div>
+                            <div class="field @error('p.base_price') is-invalid @enderror"><label class="label" for="pe-base">Price per unit ({{ $cur }})</label><input class="input" type="number" min="0" step="any" id="pe-base" wire:model.live.debounce.400ms="p.base_price"><p class="help">Garment price before print for custom products.</p>@error('p.base_price')<p class="error-msg">{{ $message }}</p>@enderror</div>
+                            <div class="field @error('p.sale_price') is-invalid @enderror">
+                                <label class="label" for="pe-sale">Discounted price ({{ $cur }}) <span class="muted small">optional</span></label>
+                                <input class="input" type="number" min="0" step="any" id="pe-sale" placeholder="No discount" wire:model.live.debounce.400ms="p.sale_price">
+                                @if ($offIn)
+                                    <p class="help"><span class="badge badge--sale">{{ $offIn }}% off</span> Customers see <s>{{ money($priceIn) }}</s> <strong>{{ money($saleIn) }}</strong>.</p>
+                                @else
+                                    <p class="help">Lower than the price. Customers pay this; the price is shown crossed out with the % off. Leave empty for no discount.</p>
+                                @endif
+                                @error('p.sale_price')<p class="error-msg">{{ $message }}</p>@enderror
+                            </div>
+                        </div>
+                        <div class="field-row">
                             <div class="field"><label class="label" for="pe-tier">Quantity tier set</label><select class="select" id="pe-tier" wire:model.live="p.tier_set"><option value="">None</option>@foreach ($rules['tierSets'] as $k => $ts)<option value="{{ $k }}">{{ $ts['label'] }}</option>@endforeach</select><p class="help">Edit tiers in <a href="{{ route('admin.pricing') }}">Pricing rules</a>.</p></div>
                         </div>
                         <h3 class="h4 mt-3">Price preview</h3>

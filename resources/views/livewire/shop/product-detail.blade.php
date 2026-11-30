@@ -41,6 +41,10 @@
             <p class="muted">{{ $p->summary }}</p>
             <div class="pdp__price" aria-live="polite">
                 <strong>{{ $priceMain }}@if ($priceSuffix) <small class="small muted" style="font-size:1rem">{{ $priceSuffix }}</small>@endif</strong>
+                @if ($priceOff)
+                    <s class="price-was price-was--lg"><span class="sr-only">Original price </span>{{ $priceWas }}</s>
+                    <span class="badge badge--sale">{{ $priceOff }}% off</span>
+                @endif
                 <span class="small muted">{{ $priceNote }}</span>
             </div>
 

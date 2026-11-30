@@ -23,6 +23,7 @@
             <x-mockup :spec="\App\Support\Mockup::forProduct($p)" />
         @endif
         <div class="pcard__badges">
+            @if (! empty($p->from['off']))<span class="badge badge--sale">{{ $p->from['off'] }}% off</span>@endif
             <x-type-badge :type="$p->purchase_type" />
             @if (($p->stock_state ?? 'in_stock') !== 'in_stock')
                 <x-stock-badge :status="$p->stock_state" />
@@ -44,6 +45,9 @@
         <div class="pcard__foot">
             <div class="pcard__price">
                 <small>From</small> <x-price :amount="$p->from['amount'] ?? 0" />@if (! empty($p->from['short'])) <small>{{ $p->from['short'] }}</small>@endif
+                @if (! empty($p->from['off']))
+                    <s class="price-was"><span class="sr-only">Was </span>{{ money($p->from['was']) }}</s>
+                @endif
             </div>
             @if ($custom)
                 <a class="btn btn--sm btn--dark pcard__cta" href="{{ \App\Support\Links::customize($p) }}" aria-label="{{ ($printMode ? 'Order prints: ' : 'Customise ').$p->name }}">{{ $printMode ? 'Order prints' : 'Customise' }}</a>

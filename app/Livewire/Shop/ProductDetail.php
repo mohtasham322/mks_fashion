@@ -108,14 +108,24 @@ class ProductDetail extends Component
             $priceSuffix = $from['short'];
             $priceNote = $printMode === 'meter' ? 'Indicative — depends on material, roll width and length' : 'Indicative — depends on print size, material and quantity';
         } elseif ($custom) {
-            $est = $pricing->estimate($p, array_merge($this->config(), ['sizes' => null, 'qty' => 1]));
+            $cfg = array_merge($this->config(), ['sizes' => null, 'qty' => 1]);
+            $est = $pricing->estimate($p, $cfg);
             $priceMain = money($est['gross']);
+            if ($p->onSale()) {
+                // Same configuration priced at the original garment price (print cost is not discounted).
+                [$wasAmount, $nowAmount] = [$pricing->estimate($p->atOriginalPrice(), $cfg)['gross'], $est['gross']];
+            }
             $priceNote = $garment
                 ? 'Indicative per piece with one front DTF print (garment '.money((float) $p->base_price + PricingService::optionDelta($p, $this->options)).' + print)'
                 : 'Indicative per piece, before quantity discount';
         } else {
             $est = $pricing->estimate($p, $this->config());
-            $priceMain = money($est['qty'] ? round($est['total'] / $est['qty']) : $est['gross']);
+            $nowAmount = $est['qty'] ? round($est['total'] / $est['qty']) : $est['gross'];
+            $priceMain = money($nowAmount);
+            if ($p->onSale()) {
+                $was = $pricing->estimate($p->atOriginalPrice(), $this->config());
+                $wasAmount = $was['qty'] ? round($was['total'] / $was['qty']) : $was['gross'];
+            }
             $priceNote = ! empty($est['tier']['discountPct']) ? 'per piece · '.fmt_qty($est['tier']['discountPct']).'% bulk tier applied' : 'per piece';
             if ($est['nextTier'] && $this->qty > 1) {
                 $priceNote .= ' · add '.fmt_qty($est['nextTier']['needed']).' more for '.fmt_qty($est['nextTier']['discountPct']).'% off';
@@ -165,6 +175,9 @@ class ProductDetail extends Component
             'priceMain' => $priceMain,
             'priceSuffix' => $priceSuffix ?? null,
             'priceNote' => $priceNote,
+            // Discount: crossed-out original price and % off (only when it is really higher).
+            'priceWas' => ($off = Product::percentOff($wasAmount ?? null, $nowAmount ?? null)) ? money($wasAmount) : null,
+            'priceOff' => $off,
             'tierRows' => $tierRows,
             'qtyForTier' => $qtyForTier,
             'gallery' => $gallery,

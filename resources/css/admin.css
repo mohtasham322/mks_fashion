@@ -100,11 +100,12 @@ a.kpi:hover { border-color: var(--teal-700); transform: translateY(-2px); color:
 .thumb { width: 44px; height: 44px; border-radius: 8px; background: var(--cream-100); padding: 2px; flex: none; display: block; }
 .thumb svg, .thumb img { width: 100%; height: 100%; object-fit: contain; }
 .thumb--photo { padding: 0; overflow: hidden; }
-.thumb--photo img { object-fit: cover; }
+.thumb--photo { background: #fff; }
+.thumb--photo img { object-fit: contain; }
 /* Product editor preview: real photo (ready to wear) instead of the mockup */
 .product-preview { aspect-ratio: 1; background: var(--cream-100); border-radius: 12px; padding: 8%; overflow: hidden; }
-.product-preview--photo { padding: 0; }
-.product-preview--photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.product-preview--photo { padding: 0; background: #fff; }
+.product-preview--photo img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .job-card .thumb { width: 56px; height: 56px; }
 .a-table .cell-flex { display: flex; align-items: center; gap: 10px; }
 .a-table tr.is-muted td { opacity: .6; }

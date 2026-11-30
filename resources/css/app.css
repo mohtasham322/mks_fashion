@@ -189,6 +189,11 @@ button { cursor: pointer; }
 .badge--quote_only, .badge--quote { background: #efe6ff; color: #5b2dab; }
 .badge--muted { background: #eef0f1; color: #4a5358; }
 .badge--dark { background: var(--teal-900); color: var(--cream); }
+/* Discount: % off badge + crossed-out original price */
+.badge--sale { background: #c62828; color: #fff; }
+.price-was { color: var(--muted); font-weight: 500; font-family: var(--font-body); font-size: .85em; text-decoration: line-through; text-decoration-thickness: 1.5px; margin-left: 4px; white-space: nowrap; }
+.price-was--lg { font-size: 1.15rem; margin-left: 0; }
+.price-off { color: #c62828; font-weight: 700; white-space: nowrap; }
 .badge--placeholder { background: transparent; border: 1px dashed #c69455; color: #8a5a1c; font-weight: 600; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; }
 
@@ -538,8 +543,8 @@ legend { padding: 0; }
 .pcard:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
 .pcard__media { position: relative; aspect-ratio: 1 / 1; background: linear-gradient(160deg, var(--cream-100), #f6ead9); display: grid; place-items: center; padding: 8%; }
 .pcard__media svg { width: 100%; height: 100%; }
-.pcard__media--photo { padding: 0; overflow: hidden; }
-.pcard__media--photo > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pcard__media--photo { padding: 0; overflow: hidden; background: #fff; }
+.pcard__media--photo > img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .pcard__badges { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
 .pcard__body { padding: 14px 14px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .pcard__cat { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 700; }
@@ -603,13 +608,14 @@ legend { padding: 0; }
 @media (min-width: 960px) { .gallery { position: sticky; top: calc(var(--header-h) + 16px); align-self: start; } }
 .gallery__main { position: relative; aspect-ratio: 1 / 1; border-radius: var(--radius-lg); background: linear-gradient(160deg, var(--cream-100), #f3e4cf); overflow: hidden; display: grid; place-items: center; }
 .gallery__main > svg { width: 84%; height: 84%; }
-.gallery__main > img { width: 100%; height: 100%; object-fit: cover; }
+/* Slides sit in display:contents wrappers, so match any img (not just direct children). Whole photo, never cropped. */
+.gallery__main img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .gallery__caption { position: absolute; left: 12px; bottom: 12px; font-size: .78rem; background: rgba(255, 255, 255, .92); padding: 4px 10px; border-radius: 999px; color: var(--teal-900); font-weight: 600; }
 .gallery__nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255, 255, 255, .92); }
 .gallery__nav--prev { left: 10px; } .gallery__nav--next { right: 10px; }
 .gallery__thumbs { display: flex; gap: 10px; overflow-x: auto; padding: 2px; }
 .gallery__thumb { width: 78px; height: 78px; flex: none; border-radius: 12px; border: 2px solid transparent; background: var(--cream-100); padding: 4px; overflow: hidden; }
-.gallery__thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
+.gallery__thumb img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; background: #fff; }
 .gallery__thumb svg { width: 100%; height: 100%; }
 .gallery__thumb[aria-selected=true] { border-color: var(--teal-900); }
 .pdp__title { font-size: clamp(1.6rem, 3vw, 2.3rem); margin: 8px 0 8px; }
@@ -835,7 +841,7 @@ legend { padding: 0; }
 .list-row__thumb svg { width: 100%; height: 100%; }
 /* Product photo instead of a mockup (ready-to-wear lines in cart, checkout, orders) */
 .cart-item__img:has(> .line-photo), .list-row__thumb:has(> .line-photo) { padding: 0; overflow: hidden; }
-.line-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+.line-photo { width: 100%; height: 100%; object-fit: contain; display: block; background: #fff; }
 .proof-card { display: grid; gap: 16px; grid-template-columns: 1fr; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; background: #fff; }
 @media (min-width: 700px) { .proof-card { grid-template-columns: 180px 1fr; } }
 .proof-card__img { aspect-ratio: 1; border-radius: 12px; background: repeating-conic-gradient(#f0ebe4 0 25%, #fff 0 50%) 0 0 / 16px 16px; display: grid; place-items: center; overflow: hidden; border: 1px solid var(--line); }

@@ -63,6 +63,7 @@
                                 </div></li>
                             @endforeach
                         </ol>
+                        <p class="help mt-1">Products listed here show first on the homepage, in this order. Products with “Featured” ticked in the product editor fill the remaining places (up to 8 in total). Only active products are shown.</p>
                         @if (count($featured) < Content::MAX_FEATURED)
                             <div class="input-group mt-2"><label class="sr-only" for="f-add">Add featured product</label><select class="select select--sm" id="f-add" wire:model.live="addFeatured"><option value="">Add a product…</option>@foreach ($available as $p)<option value="{{ $p->slug }}">{{ $p->name }}</option>@endforeach</select></div>
                         @endif

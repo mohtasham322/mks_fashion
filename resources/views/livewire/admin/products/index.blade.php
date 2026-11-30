@@ -16,7 +16,7 @@
         @else
             <div class="table-wrap"><table class="table a-table a-table--stack">
                 <caption class="sr-only">Products</caption>
-                <thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col">Type</th><th scope="col">Variants</th><th scope="col">Stock</th><th scope="col" class="num">Base price</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+                <thead><tr><th scope="col">Product</th><th scope="col">Category</th><th scope="col">Type</th><th scope="col">Variants</th><th scope="col">Stock</th><th scope="col" class="num">Price</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
                 <tbody>
                     @foreach ($products as $p)
                         @php
@@ -33,7 +33,7 @@
                             <td data-label="Type"><x-type-badge :type="$p->purchase_type" /></td>
                             <td data-label="Variants">{{ $variants ?: '—' }}</td>
                             <td data-label="Stock"><x-stock-badge :status="$p->stockStatus(null, $threshold)" />@if ($p->stock_total)<span class="sub">{{ fmt_number($p->stock_total) }} units{{ $p->purchase_type->value === 'custom' ? ' (blanks)' : '' }}</span>@endif</td>
-                            <td class="num" data-label="Base price">{{ money($p->base_price) }}</td>
+                            <td class="num" data-label="Price">{{ money($p->base_price) }}@if ($p->onSale())<br><s class="small muted">{{ money($p->compare_at_price) }}</s> <span class="badge badge--sale">{{ \App\Models\Product::percentOff((float) $p->compare_at_price, (float) $p->base_price) }}% off</span>@endif</td>
                             <td data-label="Status"><x-status-badge :status="$p->status" /></td>
                             <td data-label="Actions"><div class="row" style="gap:4px;flex-wrap:nowrap">
                                 <a class="btn btn--ghost btn--icon btn--sm" href="{{ route('admin.products.edit', $p) }}" aria-label="Edit {{ $p->name }}"><x-icon name="edit" /></a>
