@@ -28,7 +28,7 @@
                             ])->filter()->implode(' · ');
                         @endphp
                         <tr wire:key="p-{{ $p->id }}" @class(['is-muted' => $p->status !== CatalogStatus::Active])>
-                            <td class="cell-main" data-label="Product"><div class="cell-flex"><span class="thumb">{!! Mockup::render(Mockup::forProduct($p)) !!}</span><div><a class="strong" href="{{ route('admin.products.edit', $p) }}">{{ $p->name }}</a><span class="sub">/{{ $p->slug }}@if ($p->featured) · ★ featured @endif</span></div></div></td>
+                            <td class="cell-main" data-label="Product"><div class="cell-flex"><span class="thumb @if ($thumb = $p->mainPhotoUrl()) thumb--photo @endif">@if ($thumb)<img src="{{ $thumb }}" alt="" loading="lazy">@else{!! Mockup::render(Mockup::forProduct($p)) !!}@endif</span><div><a class="strong" href="{{ route('admin.products.edit', $p) }}">{{ $p->name }}</a><span class="sub">/{{ $p->slug }}@if ($p->featured) · ★ featured @endif</span></div></div></td>
                             <td data-label="Category">{{ $p->category?->name ?? '—' }}</td>
                             <td data-label="Type"><x-type-badge :type="$p->purchase_type" /></td>
                             <td data-label="Variants">{{ $variants ?: '—' }}</td>

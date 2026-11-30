@@ -149,8 +149,13 @@
                     @if ($tab === 'images')
                         <div class="grid-2">
                             <div>
-                                <h3 class="h4">Generated mockup</h3>
-                                <div class="stage" style="max-width:320px">{!! Mockup::render(Mockup::forProduct($draft)) !!}</div>
+                                @if ($previewPhoto)
+                                    <h3 class="h4">Main image</h3>
+                                    <div class="product-preview product-preview--photo" style="max-width:320px"><img src="{{ $previewPhoto }}" alt="Main product image"></div>
+                                @else
+                                    <h3 class="h4">Generated mockup</h3>
+                                    <div class="stage" style="max-width:320px">{!! Mockup::render(Mockup::forProduct($draft)) !!}</div>
+                                @endif
                                 @if ($p['purchase_type'] === 'standard')
                                     <p class="help mt-1"><strong>Ready to wear:</strong> once you upload product photos, the storefront shows only your photos (the first one is the main image on the product page, cards and search) and hides this mockup. Without uploaded photos the mockup is used.</p>
                                 @else
@@ -349,7 +354,14 @@
                 <section class="panel">
                     <div class="panel__head"><h2>Preview</h2><x-type-badge :type="$p['purchase_type']" /></div>
                     <div class="panel__body">
-                        <div style="aspect-ratio:1;background:var(--cream-100);border-radius:12px;padding:8%">{!! Mockup::render(Mockup::forProduct($draft)) !!}</div>
+                        @if ($previewPhoto)
+                            <div class="product-preview product-preview--photo"><img src="{{ $previewPhoto }}" alt="Main product image"></div>
+                        @else
+                            <div class="product-preview">{!! Mockup::render(Mockup::forProduct($draft)) !!}</div>
+                            @if ($p['purchase_type'] === 'standard')
+                                <p class="help mt-1 mb-0">Mockup shown until you add product images (<button type="button" class="link-btn" wire:click="setTab('images')">Images tab</button>).</p>
+                            @endif
+                        @endif
                         <p class="mt-2 mb-0"><strong>{{ $p['name'] ?: 'Untitled product' }}</strong><br><span class="small muted">From {{ money($from) }} · {{ CatalogStatus::tryFrom($p['status'])?->label() }}</span></p>
                     </div>
                 </section>

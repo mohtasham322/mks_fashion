@@ -447,6 +447,27 @@ class Edit extends Component
         return $out;
     }
 
+    /**
+     * Ready-to-buy products are shown with their main image instead of the mockup (as on the storefront):
+     * the first saved upload, or — before the first save — the first image just picked.
+     */
+    private function previewPhoto(): ?string
+    {
+        if (($this->p['purchase_type'] ?? null) !== PurchaseType::Standard->value) {
+            return null;
+        }
+        if ($first = $this->savedUploads()[0] ?? null) {
+            return photo_url($first);
+        }
+        foreach ($this->pending as $file) {
+            if (method_exists($file, 'isPreviewable') && $file->isPreviewable()) {
+                return \App\Http\Controllers\UploadPreviewController::url($file);
+            }
+        }
+
+        return null;
+    }
+
     /** @return list<string> ticked stock studio photos */
     private function studioPhotos(): array
     {
@@ -735,6 +756,7 @@ class Edit extends Component
             'variantRows' => $this->variantRows(),
             'threshold' => (int) setting('store.lowStockThreshold', 5),
             'uploadedPhotos' => $this->savedUploads(),
+            'previewPhoto' => $this->previewPhoto(),
             'storefrontUrl' => $this->productId ? route('product', Product::whereKey($this->productId)->value('slug')) : null,
             'builderUrl' => $this->productId && $this->p['purchase_type'] === 'custom' ? \App\Support\Links::customize(Product::find($this->productId)) : null,
         ]);
