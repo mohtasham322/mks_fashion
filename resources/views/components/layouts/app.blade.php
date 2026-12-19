@@ -47,6 +47,7 @@
     <style>[x-cloak]{display:none!important}</style>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
+    @include('partials.meta-pixel', ['part' => 'head'])
     {{ $head ?? '' }}
 </head>
 <body data-page="{{ $page }}" x-data="siteChrome" @keydown.window="onKey($event)">
@@ -62,6 +63,7 @@
     @include('partials.toasts')
 
     @livewireScripts
+    @include('partials.meta-pixel', ['part' => 'events'])
     {{ $scripts ?? '' }}
 </body>
 </html>

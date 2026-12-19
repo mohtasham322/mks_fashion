@@ -5,11 +5,13 @@ namespace App\Livewire\Shop;
 use App\Enums\PricingModel;
 use App\Enums\PurchaseType;
 use App\Enums\StockStatus;
+use App\Livewire\Concerns\TracksMeta;
 use App\Models\Product;
 use App\Services\Cart\CartException;
 use App\Services\Cart\CartService;
 use App\Services\Pricing\PricingService;
 use App\Support\Links;
+use App\Support\MetaPixel;
 use App\Support\Mockup;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -20,6 +22,8 @@ use Livewire\Component;
  */
 class ProductDetail extends Component
 {
+    use TracksMeta;
+
     #[Locked]
     public Product $product;
 
@@ -82,13 +86,15 @@ class ProductDetail extends Component
 
         $cart = app(CartService::class);
         try {
-            $cart->add($this->product, ['config' => $this->config()]);
+            $item = $cart->add($this->product, ['config' => $this->config()]);
         } catch (CartException $e) {
             $this->dispatch('toast', message: $e->getMessage(), type: 'error');
 
             return;
         }
 
+        // Value of what was just added (the line may have merged with one already in the cart).
+        $this->trackMeta('AddToCart', MetaPixel::productData($this->product, (float) $item->unit_price * $this->qty, $this->qty));
         $this->dispatch('cart-updated', count: $cart->count());
         $this->dispatch('toast',
             message: $this->product->name.' added to cart.',

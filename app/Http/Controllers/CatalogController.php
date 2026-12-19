@@ -6,6 +6,8 @@ use App\Enums\CatalogStatus;
 use App\Models\Category;
 use App\Models\Product;
 use App\Services\Catalog\CatalogQuery;
+use App\Services\Pricing\PricingService;
+use App\Support\MetaPixel;
 use Illuminate\View\View;
 
 class CatalogController extends Controller
@@ -27,10 +29,12 @@ class CatalogController extends Controller
         return view('catalog.category', ['category' => $category, 'related' => $others]);
     }
 
-    public function product(Product $product, CatalogQuery $catalog): View
+    public function product(Product $product, CatalogQuery $catalog, PricingService $pricing, MetaPixel $meta): View
     {
         // Drafts stay reachable by direct link (prototype behaviour); archived products 404.
         abort_if($product->status === CatalogStatus::Archived, 404);
+
+        $meta->track('ViewContent', MetaPixel::productData($product, (float) $pricing->fromPrice($product)['amount']));
 
         return view('catalog.product', [
             'product' => $catalog->decorate($product),

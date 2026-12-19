@@ -10,6 +10,7 @@ use App\Rules\Postcode;
 use App\Services\Cart\CartException;
 use App\Services\Cart\CartService;
 use App\Services\Checkout\CheckoutService;
+use App\Support\MetaPixel;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Session;
 use Livewire\Component;
@@ -179,6 +180,12 @@ class CheckoutPage extends Component
 
             return null;
         }
+
+        // Meta Purchase (server copy; the confirmation page fires the browser copy with the same id).
+        $meta = app(MetaPixel::class);
+        $customer = MetaPixel::customerFromOrder($order);
+        $meta->track('Purchase', MetaPixel::orderData($order->load('items')), $customer, MetaPixel::purchaseEventId($order), browser: false);
+        $meta->rememberCustomer($customer);
 
         // Guests may view this order's confirmation page from this session.
         session()->push('placed_orders', $order->number);

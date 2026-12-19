@@ -19,6 +19,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->web(append: [SecurityHeaders::class]);
+        // Meta Pixel cookies are set by Meta's script, not by Laravel: read them unencrypted (App\Support\MetaPixel).
+        $middleware->encryptCookies(except: ['_fbp', '_fbc']);
         // Unauthenticated: admin URLs go to the staff sign-in, everything else to the customer sign-in.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin', 'admin/*')
             ? route('admin.login')

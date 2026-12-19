@@ -32,5 +32,8 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="META_PIXEL_ID" value=""/>
+        <env name="META_CAPI_ACCESS_TOKEN" value=""/>
+        <env name="META_TEST_EVENT_CODE" value=""/>
     </php>
 </phpunit>

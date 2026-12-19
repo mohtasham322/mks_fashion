@@ -3,6 +3,7 @@
 namespace App\Livewire\Builder;
 
 use App\Livewire\Concerns\CollectsQuoteContact;
+use App\Livewire\Concerns\TracksMeta;
 use App\Models\CartItem;
 use App\Models\Product;
 use App\Services\Cart\CartException;
@@ -10,6 +11,7 @@ use App\Services\Cart\CartService;
 use App\Services\Pricing\PricingService;
 use App\Services\Pricing\PrintPricingService as PP;
 use App\Services\Quotes\QuoteService;
+use App\Support\MetaPixel;
 use App\Support\PrivateFiles;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -25,7 +27,7 @@ use Livewire\WithFileUploads;
  */
 class PrintBuilder extends Component
 {
-    use CollectsQuoteContact, WithFileUploads;
+    use CollectsQuoteContact, TracksMeta, WithFileUploads;
 
     #[Locked]
     public string $path = 'transfers';
@@ -344,6 +346,10 @@ class PrintBuilder extends Component
             return;
         }
 
+        $this->trackMeta('AddToCart', MetaPixel::linesData($items, (float) $items->sum('line_total'), [
+            'content_name' => $product->name,
+            'content_category' => $product->category?->name,
+        ]));
         $this->dispatch('cart-updated', count: $cart->count());
         $this->added = $items->map(fn (CartItem $i) => [
             'title' => $i->order_type->value === 'meter' ? 'Printing by the metre' : (($i->config['design']['name'] ?? '') ?: 'Design'),

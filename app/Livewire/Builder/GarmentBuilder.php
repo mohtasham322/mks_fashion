@@ -3,12 +3,14 @@
 namespace App\Livewire\Builder;
 
 use App\Enums\CatalogStatus;
+use App\Livewire\Concerns\TracksMeta;
 use App\Models\CartItem;
 use App\Models\Product;
 use App\Models\SavedDesign;
 use App\Services\Cart\CartException;
 use App\Services\Cart\CartService;
 use App\Services\Pricing\PricingService;
+use App\Support\MetaPixel;
 use App\Support\Mockup;
 use App\Support\PrivateFiles;
 use Illuminate\Support\Collection;
@@ -26,7 +28,7 @@ use Livewire\WithFileUploads;
  */
 class GarmentBuilder extends Component
 {
-    use WithFileUploads;
+    use TracksMeta, WithFileUploads;
 
     public ?int $productId = null;
 
@@ -419,6 +421,7 @@ class GarmentBuilder extends Component
             return;
         }
 
+        $this->trackMeta('AddToCart', MetaPixel::productData($p, (float) $item->line_total, (float) $item->qty));
         $this->dispatch('cart-updated', count: $cart->count());
         $this->added = [
             'name' => $p->name,
@@ -462,6 +465,10 @@ class GarmentBuilder extends Component
     {
         $this->validate(['saveName' => ['required', 'string', 'max:80']], [], ['saveName' => 'design name']);
         $design = $this->persistDesign($this->saveName);
+        // Saved designs are this shop's wishlist → Meta AddToWishlist.
+        $p = $this->product();
+        $est = app(PricingService::class)->estimate($p, $this->config($p));
+        $this->trackMeta('AddToWishlist', MetaPixel::productData($p, (float) ($est['total'] ?? 0), (float) ($est['qty'] ?? 1)));
         $this->showSave = false;
         $this->dispatch('toast', message: 'Design saved.', type: 'success', action: ['label' => 'View saved designs', 'href' => route('account.designs')]);
         $this->designName = $design->name;
