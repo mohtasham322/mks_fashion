@@ -91,7 +91,7 @@ class MetaConversionsTest extends TestCase
         Livewire::withHeaders(['User-Agent' => self::UA])->test(ProductDetail::class, ['product' => $tee])
             ->set('color', 'black')->set('size', 'M')->set('qty', 2)
             ->call('addToCart')
-            ->assertDispatched('meta-track', fn ($name, $params) => $params['event'] === 'AddToCart'
+            ->assertDispatched('meta-track', fn ($event, $params) => $params['name'] === 'AddToCart'
                 && $params['id'] === $this->sentEvents()[0]['event_id']);
 
         $e = $this->sentEvents()[0];

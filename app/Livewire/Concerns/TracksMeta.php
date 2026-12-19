@@ -18,6 +18,7 @@ trait TracksMeta
             return;
         }
         $id = $meta->track($event, $customData, $customer, browser: false);
-        $this->dispatch('meta-track', event: $event, data: $customData, id: $id);
+        // Not `event:` — Livewire's dispatch($event, ...$params) already uses that name (PHP fatal error).
+        $this->dispatch('meta-track', name: $event, data: $customData, id: $id);
     }
 }

@@ -18,7 +18,7 @@
             // Events from Livewire actions (App\Livewire\Concerns\TracksMeta)
             window.addEventListener('meta-track', function (e) {
                 var d = e.detail || {};
-                if (d.event) fbq('track', d.event, d.data || {}, { eventID: d.id });
+                if (d.name) fbq('track', d.name, d.data || {}, { eventID: d.id });
             });
         </script>
     @else

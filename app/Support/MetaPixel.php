@@ -72,16 +72,21 @@ class MetaPixel
         }
         $customData = self::clean($customData);
 
-        if (config('services.meta.access_token') && ! $this->isBot()) {
-            SendMetaEvent::dispatch(self::clean([
-                'event_name' => $event,
-                'event_time' => now()->timestamp,
-                'event_id' => $eventId,
-                'event_source_url' => $this->sourceUrl(),
-                'action_source' => 'website',
-                'user_data' => $this->userData($customer),
-                'custom_data' => $customData,
-            ]));
+        // Tracking must never break the shop: a failure is logged and the customer carries on.
+        try {
+            if (config('services.meta.access_token') && ! $this->isBot()) {
+                SendMetaEvent::dispatch(self::clean([
+                    'event_name' => $event,
+                    'event_time' => now()->timestamp,
+                    'event_id' => $eventId,
+                    'event_source_url' => $this->sourceUrl(),
+                    'action_source' => 'website',
+                    'user_data' => $this->userData($customer),
+                    'custom_data' => $customData,
+                ]));
+            }
+        } catch (\Throwable $e) {
+            report($e);
         }
         if ($browser) {
             $this->browser($event, $customData, $eventId);
