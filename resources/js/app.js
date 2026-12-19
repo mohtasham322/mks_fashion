@@ -157,6 +157,27 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
+    /* ---------- Home product rows: arrow buttons (touch screens just swipe) ---------- */
+    Alpine.data('rail', () => ({
+        scrollable: false,
+        atStart: true,
+        atEnd: false,
+        init() { this.$nextTick(() => this.update()); },
+        update() {
+            const t = this.$refs.track;
+            if (!t) return;
+            const max = t.scrollWidth - t.clientWidth;
+            this.scrollable = max > 4;
+            this.atStart = t.scrollLeft <= 4;
+            this.atEnd = t.scrollLeft >= max - 4;
+        },
+        move(dir) {
+            const t = this.$refs.track;
+            const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            t.scrollBy({ left: dir * t.clientWidth * 0.8, behavior: reduce ? 'auto' : 'smooth' });
+        },
+    }));
+
     /* ---------- Product gallery ---------- */
     Alpine.data('gallery', (count) => ({
         view: 0,

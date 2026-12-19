@@ -57,6 +57,27 @@
         </div>
     </section>
 
+    {{-- Print quality (moved here from the home page) --}}
+    <section class="section section--cream" aria-labelledby="quality-title">
+        <div class="container">
+            <div class="section-head">
+                <div><p class="eyebrow">Print quality</p><h2 id="quality-title">Bold prints. Quality finish.</h2></div>
+                <p>Quality is our first priority — from file check to final press.</p>
+            </div>
+            <div class="showcase">
+                <figure><img src="{{ photo_url('dtf-heat-press.jpg') }}" alt="A heat press applying a colourful DTF mountain design onto a black T-shirt" loading="lazy" width="1092" height="610"><figcaption><strong>DTF on dark cotton</strong>Full-colour detail pressed onto a black tee.</figcaption></figure>
+                <figure><img src="{{ photo_url('dtf-printer-studio.jpg') }}" alt="A DTF printer producing film transfers next to a finished black T-shirt with a Never Give Up print" loading="lazy" width="1000" height="911"><figcaption><strong>Printed in studio</strong>Film transfers produced from your files.</figcaption></figure>
+                <figure><img src="{{ photo_url('ready-design-tees.jpg') }}" alt="Folded round-neck T-shirts in several colours with printed designs" loading="lazy" width="900" height="480"><figcaption><strong>Any colour</strong>Light, dark and bright garments.</figcaption></figure>
+            </div>
+            <div class="q-points mt-4">
+                <div class="q-point"><span class="icon-ring"><x-icon name="palette" /></span><div><strong>Vibrant colours</strong><span>Full-colour prints</span></div></div>
+                <div class="q-point"><span class="icon-ring"><x-icon name="target" /></span><div><strong>Sharp details</strong><span>Fine lines and text</span></div></div>
+                <div class="q-point"><span class="icon-ring"><x-icon name="shield" /></span><div><strong>Long-lasting</strong><span>Care guide included</span></div></div>
+                <div class="q-point"><span class="icon-ring"><x-icon name="eye" /></span><div><strong>Proof first</strong><span>Approve before print</span></div></div>
+            </div>
+        </div>
+    </section>
+
     <x-cta-band title="Have a bigger project?" text="Teams, schools, events and businesses — tell us what you need.">
         <a class="btn btn--dark btn--lg" href="{{ route('bulk-order') }}">Request a bulk quote</a>
         <a class="btn btn--outline btn--lg" href="{{ route('contact') }}">Ask a question</a>

@@ -34,6 +34,7 @@ class Product extends Model
             'specs' => 'array',
             'photos' => 'array',
             'photo_labels' => 'array',
+            'photo_colors' => 'array',
         ];
     }
 
@@ -57,6 +58,17 @@ class Product extends Model
     public function inventory(): HasMany
     {
         return $this->hasMany(InventoryLevel::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class);
+    }
+
+    /** Reviews shown on the storefront (aggregate with "publishedReviews as review_count" / "as review_avg"). */
+    public function publishedReviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class)->where('published', true);
     }
 
     /* ---------------- Scopes ---------------- */
@@ -119,6 +131,29 @@ class Product extends Model
         return $label !== '' ? $label : null;
     }
 
+    /** Colour code a photo is tagged with (null = shown for every colour). */
+    public function photoColor(string $path): ?string
+    {
+        $code = trim((string) ($this->photo_colors[$path] ?? ''));
+
+        return $code !== '' ? $code : null;
+    }
+
+    /**
+     * Uploaded photos for one colour, in display order: photos tagged with that colour plus untagged ones.
+     * When no photo is tagged with the colour (or no colour is given) every uploaded photo is returned,
+     * so the gallery is never empty.
+     */
+    public function photosFor(?string $color): array
+    {
+        $uploads = $this->uploadedPhotos();
+        if ($color === null || ! in_array($color, array_map(fn ($p) => $this->photoColor($p), $uploads), true)) {
+            return $uploads;
+        }
+
+        return array_values(array_filter($uploads, fn ($p) => in_array($this->photoColor($p), [null, $color], true)));
+    }
+
     /**
      * Ready-to-wear products with real photos show those instead of the generated mockup.
      * Custom-print products keep the mockup (it previews the print), with photos after it.
@@ -131,7 +166,13 @@ class Product extends Model
     /** Main photo URL for cards / search when the product shows photos instead of a mockup. */
     public function mainPhotoUrl(): ?string
     {
-        return $this->usesPhotosOnly() ? photo_url($this->uploadedPhotos()[0]) : null;
+        if (! $this->usesPhotosOnly()) {
+            return null;
+        }
+        // The main colour's first photo (falls back to the first uploaded photo).
+        $main = $this->relationLoaded('colors') ? $this->colors->first()?->code : null;
+
+        return photo_url($this->photosFor($main)[0] ?? $this->uploadedPhotos()[0]);
     }
 
     public function customizationMode(): ?string

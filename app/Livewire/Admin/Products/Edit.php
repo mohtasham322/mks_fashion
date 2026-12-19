@@ -85,6 +85,12 @@ class Edit extends Component
     /** Angle label per saved photo: path => label. */
     public array $photoLabels = [];
 
+    /** Colour per saved photo: labelKey(path) => colour code ('' = all colours). */
+    public array $photoColors = [];
+
+    /** Colour per pending upload (same index as $pending). */
+    public array $pendingColors = [];
+
     public $newUploads = [];
 
     public bool $dirty = false;
@@ -119,6 +125,15 @@ class Edit extends Component
             ];
             $this->inv = $product->inventory->mapWithKeys(fn ($l) => [$l->variant_key => (string) $l->qty])->all();
             $this->photoLabels = self::labelsForForm($product->photo_labels);
+            $this->photoColors = self::labelsForForm($product->photo_colors);
+            // Photos without a colour yet: pre-fill it when the angle label or file name names a colour
+            // (e.g. "Black front"). Only saved when staff save the product.
+            foreach ($this->savedUploads() as $path) {
+                $k = self::labelKey($path);
+                if (($this->photoColors[$k] ?? '') === '') {
+                    $this->photoColors[$k] = $this->guessColor(($this->photoLabels[$k] ?? '').' '.basename($path)) ?? '';
+                }
+            }
         } else {
             $this->p = [
                 'name' => '', 'slug' => '', 'category_id' => Category::ordered()->value('id'), 'status' => 'draft', 'availability' => '',
@@ -381,6 +396,8 @@ class Edit extends Component
         foreach (array_slice($this->newUploads, 0, $room) as $n => $file) {
             $this->pending[] = $file;
             $this->pendingLabels[] = $suggest[$n] ?? '';
+            // e.g. "navy-back.jpg" → Navy
+            $this->pendingColors[] = $this->guessColor(pathinfo((string) $file->getClientOriginalName(), PATHINFO_FILENAME)) ?? '';
         }
         $this->newUploads = [];
         $this->dirty = true;
@@ -388,15 +405,16 @@ class Edit extends Component
 
     public function removePending(int $i): void
     {
-        unset($this->pending[$i], $this->pendingLabels[$i]);
+        unset($this->pending[$i], $this->pendingLabels[$i], $this->pendingColors[$i]);
         $this->pending = array_values($this->pending);
         $this->pendingLabels = array_values($this->pendingLabels);
+        $this->pendingColors = array_values($this->pendingColors);
     }
 
     public function removePhoto(string $path): void
     {
         $this->p['photos'] = array_values(array_filter($this->p['photos'], fn ($x) => $x !== $path));
-        unset($this->photoLabels[self::labelKey($path)]);
+        unset($this->photoLabels[self::labelKey($path)], $this->photoColors[self::labelKey($path)]);
         $this->dirty = true;
     }
 
@@ -449,6 +467,30 @@ class Edit extends Component
     public static function labelKey(string $path): string
     {
         return 'k'.md5($path);
+    }
+
+    /**
+     * The product colour named in a photo's label or file name ("Navy back", "black-front_2"), or null.
+     * Longer names win, so "Navy Blue" beats "Blue".
+     */
+    private function guessColor(string $text): ?string
+    {
+        $text = ' '.mb_strtolower(preg_replace('/[^\pL\pN]+/u', ' ', $text)).' ';
+        if (trim($text) === '' || empty($this->p['colors'])) {
+            return null;
+        }
+        $candidates = Color::whereIn('code', $this->p['colors'])->get(['code', 'name'])
+            ->sortByDesc(fn ($c) => mb_strlen($c->name));
+        foreach ($candidates as $c) {
+            foreach (array_unique([$c->name, str_replace('-', ' ', $c->code)]) as $needle) {
+                $needle = trim(mb_strtolower(preg_replace('/[^\pL\pN]+/u', ' ', $needle)));
+                if ($needle !== '' && str_contains($text, ' '.$needle.' ')) {
+                    return $c->code;
+                }
+            }
+        }
+
+        return null;
     }
 
     /** DB {path: label} → form {labelKey: label}. */
@@ -614,16 +656,21 @@ class Edit extends Component
             // Order: saved uploads (staff order, first = main image), then new uploads, then stock studio photos.
             $uploads = $this->savedUploads();
             $labels = [];
+            $colors = [];
             foreach ($uploads as $u) {
                 $labels[$u] = $this->photoLabels[self::labelKey($u)] ?? '';
+                $colors[$u] = $this->photoColors[self::labelKey($u)] ?? '';
             }
             foreach (array_values($this->pending) as $i => $file) {
                 $path = $file->store('products', 'public');
                 $uploads[] = $path;
                 $labels[$path] = $this->pendingLabels[$i] ?? '';
+                $colors[$path] = $this->pendingColors[$i] ?? '';
             }
             $photos = array_merge($uploads, $this->studioPhotos());
             $labels = array_filter(array_map(fn ($l) => is_string($l) ? mb_substr(trim($l), 0, 40) : '', $labels), fn ($l) => $l !== '');
+            // Keep only colours the product still has; untagged photos show for every colour.
+            $colors = array_filter($colors, fn ($c) => is_string($c) && $c !== '' && in_array($c, $d['colors'] ?? [], true));
 
             $product->fill([
                 'category_id' => (int) $d['category_id'],
@@ -646,6 +693,7 @@ class Edit extends Component
                 'specs' => array_values(array_map(fn ($s) => [trim($s[0]), trim($s[1])], $d['specs'])) ?: null,
                 'photos' => array_values(array_unique($photos)) ?: null,
                 'photo_labels' => $labels ?: null,
+                'photo_colors' => $colors ?: null,
             ])->save();
 
             $colorIds = Color::whereIn('code', $d['colors'] ?? [])->pluck('id', 'code');
@@ -674,7 +722,9 @@ class Edit extends Component
 
         $this->pending = [];
         $this->pendingLabels = [];
+        $this->pendingColors = [];
         $this->photoLabels = self::labelsForForm($product->photo_labels);
+        $this->photoColors = self::labelsForForm($product->photo_colors);
         $this->dirty = false;
 
         if ($isNew) {
@@ -775,6 +825,7 @@ class Edit extends Component
             'variantRows' => $this->variantRows(),
             'threshold' => (int) setting('store.lowStockThreshold', 5),
             'uploadedPhotos' => $this->savedUploads(),
+            'photoColorChoices' => $draft->colors,
             'previewPhoto' => $this->previewPhoto(),
             'storefrontUrl' => $this->productId ? route('product', Product::whereKey($this->productId)->value('slug')) : null,
             'builderUrl' => $this->productId && $this->p['purchase_type'] === 'custom' ? \App\Support\Links::customize(Product::find($this->productId)) : null,

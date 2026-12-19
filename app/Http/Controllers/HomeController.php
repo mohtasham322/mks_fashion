@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Models\Faq;
+use App\Models\Product;
+use App\Models\ProductReview;
 use App\Models\Testimonial;
 use App\Services\Catalog\CatalogQuery;
 use App\Services\Pricing\PricingService;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class HomeController extends Controller
@@ -18,6 +23,8 @@ class HomeController extends Controller
         'ready-design-tees.jpg' => ['Folded round-neck T-shirts in several colours with printed designs', 900, 480],
     ];
 
+    private const MAX_REVIEWS = 6;
+
     public function __invoke(CatalogQuery $catalog, PricingService $pricing): View
     {
         $home = setting('home', []);
@@ -29,13 +36,67 @@ class HomeController extends Controller
             $slides = [$hero['image'] => $slides[$hero['image']]] + $slides;
         }
 
+        $featured = $catalog->bySlugs($home['featuredProducts'] ?? []);
+        $tiers = $pricing->rules()['tierSets']['apparel']['tiers'] ?? [];
+
         return view('pages.home', [
             'hero' => $hero,
             'slides' => $slides,
-            'featured' => $catalog->bySlugs($home['featuredProducts'] ?? []),
-            'tiers' => $pricing->rules()['tierSets']['apparel']['tiers'] ?? [],
-            'testimonials' => Testimonial::active()->get(),
+            'categories' => $this->categories($catalog),
+            'featured' => $featured,
+            'rows' => $catalog->homeRows($featured),
+            'maxDiscount' => (float) collect($tiers)->max('discountPct'),
+            'reviews' => $this->reviews(),
             'faqs' => Faq::active()->where('show_on_home', true)->take(4)->get(),
         ]);
+    }
+
+    /**
+     * Visible categories that have products, in the admin order. The tile shows the first real
+     * product photo in the category, or the category's own mockup when there is none.
+     *
+     * @return Collection<int, array{category: Category, photo: ?string}>
+     */
+    private function categories(CatalogQuery $catalog): Collection
+    {
+        $byCategory = $catalog->all()->groupBy('category_id');
+
+        return Category::active()->ordered()->get()->toBase()
+            ->filter(fn (Category $c) => $byCategory->has($c->id))
+            ->map(fn (Category $c) => [
+                'category' => $c,
+                'photo' => $byCategory[$c->id]->toBase()->map(fn (Product $p) => $p->mainPhotoUrl())->filter()->first(),
+            ])
+            ->values();
+    }
+
+    /**
+     * Testimonials (Admin → Homepage content) first, then the latest published 4–5 star product reviews.
+     * The seeded "Placeholder testimonial" records are never shown to customers.
+     *
+     * @return Collection<int, array{name: string, note: ?string, rating: int, body: string, verified: bool, product: ?Product}>
+     */
+    private function reviews(): Collection
+    {
+        $testimonials = Testimonial::active()->get()->toBase()
+            ->reject(fn (Testimonial $t) => Str::startsWith(trim($t->body), 'Placeholder testimonial'))
+            ->map(fn (Testimonial $t) => [
+                'name' => $t->name, 'note' => $t->role, 'rating' => $t->rating, 'body' => $t->body,
+                'verified' => false, 'product' => null,
+            ]);
+
+        $reviews = ProductReview::published()
+            ->where('rating', '>=', 4)
+            ->whereHas('product', fn ($q) => $q->active())
+            ->with('product')
+            ->orderByDesc('reviewed_on')->orderByDesc('id')
+            ->take(self::MAX_REVIEWS)
+            ->get()->toBase()
+            ->map(fn (ProductReview $r) => [
+                'name' => $r->name, 'note' => null, 'rating' => $r->rating, 'body' => $r->body,
+                'verified' => $r->verified, 'product' => $r->product,
+            ]);
+
+        return $testimonials->concat($reviews)->take(self::MAX_REVIEWS)->values();
     }
 }

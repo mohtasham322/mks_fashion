@@ -11,6 +11,7 @@
         'quotes' => \App\Models\Quote::where('status', QuoteStatus::New)->count(),
         'artwork' => \App\Models\ArtworkFile::whereIn('status', ArtworkStatus::needsStaffAction())->count(),
         'messages' => \App\Models\ContactMessage::where('status', 'new')->count(),
+        'reviews' => \App\Models\ProductReview::where('published', false)->count(),
     ];
     // [key, label, route, icon, permission, countKey]
     $nav = [
@@ -25,6 +26,7 @@
         ]],
         ['Catalogue', [
             ['products', 'Products', 'admin.products', 'shirt', 'products', null],
+            ['reviews', 'Reviews', 'admin.reviews', 'star', 'products', 'reviews'],
             ['categories', 'Categories', 'admin.categories', 'grid', 'products', null],
             ['inventory', 'Inventory', 'admin.inventory', 'layers', 'products', null],
             ['pricing', 'Pricing rules', 'admin.pricing', 'tag', 'pricing', null],

@@ -50,6 +50,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/products/{product}/edit', fn (Product $product) => view('admin.products.edit', compact('product')))->name('products.edit');
             Route::view('/categories', 'admin.categories')->name('categories');
             Route::view('/inventory', 'admin.inventory')->name('inventory');
+            Route::view('/reviews', 'admin.reviews')->name('reviews');
         });
 
         Route::middleware('can:pricing')->group(function () {

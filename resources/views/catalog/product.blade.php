@@ -26,6 +26,13 @@
                     'availability' => 'https://schema.org/'.$availability,
                     'url' => route('product', $product),
                 ],
+                'aggregateRating' => ($product->review_count ?? 0) > 0 ? [
+                    $at.'type' => 'AggregateRating',
+                    'ratingValue' => round((float) $product->review_avg, 1),
+                    'reviewCount' => (int) $product->review_count,
+                    'bestRating' => 5,
+                    'worstRating' => 1,
+                ] : null,
             ]);
             $crumbs = array_values(array_filter([
                 ['Home', route('home')], ['Shop', route('shop')],
@@ -50,6 +57,7 @@
             [$product->name],
         ]))" />
         <livewire:shop.product-detail :product="$product" />
+        <livewire:shop.product-reviews :product-id="$product->id" />
     </div>
 
     @if ($related->isNotEmpty())

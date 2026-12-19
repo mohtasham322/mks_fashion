@@ -33,6 +33,13 @@
     <div class="pcard__body">
         <span class="pcard__cat">{{ $p->category?->name }}</span>
         <h3 class="pcard__name"><a href="{{ $href }}">{{ $p->name }}</a></h3>
+        @php $reviewCount = (int) ($p->review_count ?? 0); @endphp
+        @if ($reviewCount > 0)
+            <div class="pcard__rating">
+                <x-rating-stars :value="$p->review_avg" size="sm" />
+                <span><strong>{{ number_format((float) $p->review_avg, 1) }}</strong> ({{ $reviewCount }})<span class="sr-only"> {{ $reviewCount === 1 ? 'review' : 'reviews' }}</span></span>
+            </div>
+        @endif
         <div class="pcard__meta">
             @if ($colors->isNotEmpty())
                 <span class="swatch-dots">

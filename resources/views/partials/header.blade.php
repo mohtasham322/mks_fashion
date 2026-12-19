@@ -16,12 +16,29 @@
 <a class="skip-link" href="#main">Skip to content</a>
 
 @if (! empty($announcement['enabled']))
-    <div class="announce">
-        {{ $announcement['text'] ?? '' }}
-        @if (! empty($announcement['link']))
-            <a href="{{ site_url($announcement['link']) }}">{{ $announcement['linkText'] ?? 'Learn more' }} →</a>
-        @endif
+    {{-- One line with a close button. Closing is remembered per device for this exact message,
+         so a new message (Admin → Homepage content) shows again for everyone. --}}
+    <div class="announce" id="announce" role="region" aria-label="Announcement"
+         data-key="{{ substr(md5(json_encode([$announcement['text'] ?? '', $announcement['linkText'] ?? '', $announcement['link'] ?? ''])), 0, 12) }}">
+        <p class="announce__msg">
+            <span class="announce__text">{{ $announcement['text'] ?? '' }}</span>
+            @if (! empty($announcement['link']))
+                <a href="{{ site_url($announcement['link']) }}">{{ ($announcement['linkText'] ?? '') ?: 'Learn more' }} →</a>
+            @endif
+        </p>
+        <button type="button" class="announce__close" aria-label="Close announcement"><x-icon name="x" class="icon--sm" /></button>
     </div>
+    {{-- Inline so a closed bar is hidden before the page is painted (no flash or jump) --}}
+    <script>
+        (function () {
+            var bar = document.getElementById('announce'), key = 'mks-announce-closed';
+            try { if (localStorage.getItem(key) === bar.dataset.key) bar.hidden = true; } catch (e) {}
+            bar.querySelector('.announce__close').addEventListener('click', function () {
+                bar.hidden = true;
+                try { localStorage.setItem(key, bar.dataset.key); } catch (e) {}
+            });
+        })();
+    </script>
 @endif
 
 <header class="site-header">

@@ -50,6 +50,8 @@ class CatalogQuery
         return $this->decorated = Product::query()
             ->active()
             ->with(['category', 'colors', 'inventory'])
+            ->withCount('publishedReviews as review_count')
+            ->withAvg('publishedReviews as review_avg', 'rating')
             ->get()
             ->each(function (Product $p) use ($threshold) {
                 $p->setAttribute('from', $this->pricing->fromPrice($p));
@@ -143,6 +145,45 @@ class CatalogQuery
         return $picked->concat($flagged)->take($limit)->values();
     }
 
+    /**
+     * Home page product rows shown below "Popular right now". Out-of-stock products are left out.
+     *   sale  — discounted products (empty when fewer than 2 are discounted)
+     *   new   — newest products, only used when there is no sale row
+     *   ready — ready-to-buy products for visitors without artwork
+     * Each row prefers products not shown higher up; sale/ready repeat some only to avoid a near-empty row.
+     *
+     * @param  Collection<int, Product>  $featured  products already shown at the top of the page
+     * @return array{sale: Collection, new: Collection, ready: Collection}
+     */
+    public function homeRows(Collection $featured, int $limit = 8): array
+    {
+        $shown = $featured->pluck('id')->all();
+        $available = $this->sort($this->all(), 'newest')
+            ->reject(fn (Product $p) => $p->stock_state === 'out_of_stock')
+            ->values();
+
+        $pick = function (Collection $pool) use (&$shown, $limit): Collection {
+            [$seen, $fresh] = $pool->partition(fn (Product $p) => in_array($p->id, $shown, true));
+            $row = $fresh->count() >= 4 ? $fresh->take($limit) : $fresh->concat($seen)->take(4);
+            if ($row->count() < 2) {
+                return collect();
+            }
+            $shown = array_merge($shown, $row->pluck('id')->all());
+
+            return $row->values();
+        };
+
+        // When every discounted product is already at the top (with its "% off" badge), a sale row would only repeat it
+        $discounted = $available->filter(fn (Product $p) => ! empty($p->from['off']));
+        $sale = $discounted->pluck('id')->diff($shown)->isNotEmpty() ? $pick($discounted) : collect();
+        $new = $sale->isEmpty()
+            ? $pick($available->reject(fn (Product $p) => in_array($p->id, $shown, true)))
+            : collect();
+        $ready = $pick($available->filter(fn (Product $p) => $p->purchase_type === PurchaseType::Standard));
+
+        return ['sale' => $sale, 'new' => $new, 'ready' => $ready];
+    }
+
     /** Same category scores 2, same purchase type scores 1 (api.catalog.related). */
     public function related(Product $product, int $n = 4): Collection
     {
@@ -169,6 +210,8 @@ class CatalogQuery
     public function decorate(Product $p): Product
     {
         $p->loadMissing(['category', 'colors', 'inventory']);
+        $p->loadCount('publishedReviews as review_count');
+        $p->loadAvg('publishedReviews as review_avg', 'rating');
         $p->setAttribute('from', $this->pricing->fromPrice($p));
         $p->setAttribute('stock_state', $p->stockStatus(null, (int) setting('store.lowStockThreshold', 5))->value);
 

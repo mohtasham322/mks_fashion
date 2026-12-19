@@ -173,6 +173,9 @@
                                 <div class="dropzone @error('newUploads.*') is-invalid @enderror">
                                     <label for="pe-up"><strong>Add product images</strong></label>
                                     <p class="help mb-0">Select several at once (front, back, side, details…). JPG, PNG or WEBP up to 5 MB each, up to {{ Edit::MAX_PHOTOS }} images. Images are saved when you save the product.</p>
+                                    @if ($photoColorChoices->isNotEmpty())
+                                        <p class="help mb-0 mt-1"><strong>Colour photos:</strong> set the colour on each image (e.g. Navy front, Navy back). On the product page, choosing a colour shows that colour’s images plus any set to “All colours”. Tip: name files like <em>navy-front.jpg</em> and the colour is picked automatically.</p>
+                                    @endif
                                     <input id="pe-up" type="file" accept="image/jpeg,image/png,image/webp" multiple wire:model="newUploads">
                                     <div wire:loading wire:target="newUploads" class="small muted">Uploading…</div>
                                 </div>
@@ -184,7 +187,16 @@
                                             <div style="min-width:0;flex:1">
                                                 <div class="file-item__name">@if ($n === 0)<span class="badge badge--dark">Main</span> @endif{{ basename($path) }}</div>
                                                 <label class="sr-only" for="ph-label-{{ $n }}">Angle for image {{ $n + 1 }}</label>
-                                                <input id="ph-label-{{ $n }}" class="input input--sm mt-1" type="text" list="photo-angles" maxlength="40" placeholder="Angle, e.g. Front" wire:model.blur="photoLabels.{{ Edit::labelKey($path) }}">
+                                                <div class="photo-tags">
+                                                    <input id="ph-label-{{ $n }}" class="input input--sm" type="text" list="photo-angles" maxlength="40" placeholder="Angle, e.g. Front" wire:model.blur="photoLabels.{{ Edit::labelKey($path) }}">
+                                                    @if ($photoColorChoices->isNotEmpty())
+                                                        <label class="sr-only" for="ph-color-{{ $n }}">Colour for image {{ $n + 1 }}</label>
+                                                        <select id="ph-color-{{ $n }}" class="select select--sm" wire:model.live="photoColors.{{ Edit::labelKey($path) }}">
+                                                            <option value="">All colours</option>
+                                                            @foreach ($photoColorChoices as $c)<option value="{{ $c->code }}">{{ $c->name }}</option>@endforeach
+                                                        </select>
+                                                    @endif
+                                                </div>
                                             </div>
                                             <div class="row" style="gap:2px;flex:none">
                                                 @if ($n > 0)
@@ -204,7 +216,16 @@
                                             <div style="min-width:0;flex:1">
                                                 <div class="file-item__name">@if (! $uploadedPhotos && $i === 0)<span class="badge badge--dark">Main</span> @endif{{ $f->getClientOriginalName() }}</div>
                                                 <label class="sr-only" for="pend-label-{{ $i }}">Angle for new image {{ $i + 1 }}</label>
-                                                <input id="pend-label-{{ $i }}" class="input input--sm mt-1" type="text" list="photo-angles" maxlength="40" placeholder="Angle, e.g. Front" wire:model.blur="pendingLabels.{{ $i }}">
+                                                <div class="photo-tags">
+                                                    <input id="pend-label-{{ $i }}" class="input input--sm" type="text" list="photo-angles" maxlength="40" placeholder="Angle, e.g. Front" wire:model.blur="pendingLabels.{{ $i }}">
+                                                    @if ($photoColorChoices->isNotEmpty())
+                                                        <label class="sr-only" for="pend-color-{{ $i }}">Colour for new image {{ $i + 1 }}</label>
+                                                        <select id="pend-color-{{ $i }}" class="select select--sm" wire:model.live="pendingColors.{{ $i }}">
+                                                            <option value="">All colours</option>
+                                                            @foreach ($photoColorChoices as $c)<option value="{{ $c->code }}">{{ $c->name }}</option>@endforeach
+                                                        </select>
+                                                    @endif
+                                                </div>
                                                 <div class="file-item__meta">Not saved yet</div>
                                             </div>
                                             <button type="button" class="btn btn--ghost btn--icon btn--sm" wire:click="removePending({{ $i }})" aria-label="Remove image"><x-icon name="trash" /></button>

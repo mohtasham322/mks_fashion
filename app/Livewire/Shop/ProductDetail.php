@@ -32,8 +32,17 @@ class ProductDetail extends Component
     /** @var array<string, string> option id => value id */
     public array $options = [];
 
+    /** Published review summary (shown under the title; reviews themselves are in ProductReviews). */
+    #[Locked]
+    public int $reviewCount = 0;
+
+    #[Locked]
+    public float $reviewAvg = 0;
+
     public function mount(Product $product): void
     {
+        $this->reviewCount = (int) ($product->review_count ?? $product->publishedReviews()->count());
+        $this->reviewAvg = round((float) ($product->review_avg ?? $product->publishedReviews()->avg('rating')), 1);
         $this->product = $product->loadMissing(['category', 'colors', 'inventory']);
         $codes = $this->product->colors->pluck('code')->all();
         // Read ?color= here, not as a prop: a prop is assigned to the typed $color property
@@ -147,7 +156,12 @@ class ProductDetail extends Component
                 $gallery[] = ['type' => 'mock', 'svg' => Mockup::render(array_merge($spec, ['view' => 'back', 'graphic' => null])), 'caption' => 'Back · '.Mockup::colorName($this->color)];
             }
         }
-        foreach ($p->photos ?? [] as $ph) {
+        // Uploaded photos follow the selected colour (photos tagged with it + untagged ones), then studio photos.
+        $photos = array_merge(
+            $p->photosFor($garment ? $this->color : null),
+            array_values(array_filter($p->photos ?? [], fn ($ph) => ! str_starts_with($ph, 'products/'))),
+        );
+        foreach ($photos as $ph) {
             $uploaded = str_starts_with($ph, 'products/');
             $gallery[] = [
                 'type' => 'photo',

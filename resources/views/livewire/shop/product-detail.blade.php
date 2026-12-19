@@ -38,6 +38,15 @@
                 @foreach ($p->badges ?? [] as $b)<span class="badge badge--dark">{{ $b }}</span>@endforeach
             </div>
             <h1 class="pdp__title">{{ $p->name }}</h1>
+            <a class="pdp__rating" href="#reviews">
+                @if ($reviewCount)
+                    <x-rating-stars :value="$reviewAvg" />
+                    <span><strong>{{ number_format($reviewAvg, 1) }}</strong> · {{ $reviewCount }} {{ $reviewCount === 1 ? 'review' : 'reviews' }}</span>
+                @else
+                    <x-rating-stars :value="0" />
+                    <span>No reviews yet — be the first</span>
+                @endif
+            </a>
             <p class="muted">{{ $p->summary }}</p>
             <div class="pdp__price" aria-live="polite">
                 <strong>{{ $priceMain }}@if ($priceSuffix) <small class="small muted" style="font-size:1rem">{{ $priceSuffix }}</small>@endif</strong>
